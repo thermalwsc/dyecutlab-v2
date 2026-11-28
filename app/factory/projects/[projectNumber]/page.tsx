@@ -12,18 +12,25 @@ import {
   FILE_CATEGORY_ZH,
   MESSAGES_ZH,
   MOVES_ZH,
+  CARRIER_ZH,
+  PRODUCTION_STEP_ZH,
+  PROOF_STATUS_ZH,
   QUOTE_STATUS_ZH,
   localizeWhy,
   portalText,
   stageLabelFor,
 } from "../../../../lib/factoryI18n";
 import { threadLabels } from "../../../../lib/factoryThread";
+import { productionStepLabel } from "../../../../lib/productionUpdates";
+import { SHIPPING_CARRIERS, carrierDisplay, latestShipment, shippingOpen, trackingLinkToShow } from "../../../../lib/shipping";
+import { proofStatusLabel } from "../../../../lib/proofs";
 import { getPortalLang } from "../../../../lib/portalLang";
 import { projectStatusLabel } from "../../../admin/statuses";
 import { Banner, param, type SearchParams } from "../../../admin/ui";
 import { moveFactoryProject } from "../../actions";
 import { recordFactoryChange } from "../../changeActions";
 import { sendFactoryMessage } from "../../threadActions";
+import { recordShipment } from "../../shippingActions";
 import { correctFactoryTranslation } from "../../correctionActions";
 import { correctionLabels } from "../../../../lib/translationCorrection";
 import { ArrowIcon } from "../../../updates/Icons";
@@ -31,6 +38,8 @@ import { RoleShell } from "../../../updates/RoleShell";
 import { formatDate } from "../../FactoryProjectCard";
 import LanguageSwitch from "../../LanguageSwitch";
 import ThreadList, { type ThreadItem } from "../../ThreadList";
+import ProductionForm from "./ProductionForm";
+import ProofForm from "./ProofForm";
 import QuoteForm from "./QuoteForm";
 
 export const metadata: Metadata = { title: "Project brief — DYE CUT LAB", robots: { index: false } };
@@ -120,6 +129,56 @@ export default async function FactoryProjectPage({
     .limit(20);
   if (quoteError) console.error("FACTORY QUOTES:", quoteError.message);
   const quotes = quoteData ?? [];
+
+  /* The proofs this factory has sent (Row Level Security returns only its own factory's rows), with
+     short-lived links made with its own session. */
+  const { data: proofData, error: proofError } = await supabase
+    .from("proofs")
+    .select("id, version, file_path, file_name, content_type, note, status, customer_comment, created_at")
+    .eq("project_id", project.id)
+    .order("version", { ascending: false })
+    .limit(20);
+  if (proofError) console.error("FACTORY PROOFS:", proofError.message);
+  const proofs = proofData ?? [];
+  /* The production updates this factory has posted (Row Level Security returns only its own factory's rows),
+     with short-lived links to the photos made with its own session. */
+  const { data: updateData, error: updateError } = await supabase
+    .from("production_updates")
+    .select("id, step, note, photo_path, photo_name, created_at")
+    .eq("project_id", project.id)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (updateError) console.error("FACTORY PRODUCTION UPDATES:", updateError.message);
+  const updates = updateData ?? [];
+  const updateLinks = await Promise.all(
+    updates.map(async (update) => {
+      if (!update.photo_path) return null;
+      const { data } = await supabase.storage.from("project-files").createSignedUrl(update.photo_path, SIGNED_URL_SECONDS, { download: update.photo_name ?? undefined });
+      return data?.signedUrl ?? null;
+    })
+  );
+  /* The shipping details this factory has saved (Row Level Security returns only its own factory's rows). */
+  const { data: shipData, error: shipError } = await supabase
+    .from("shipments")
+    .select("id, carrier, carrier_name, tracking_number, tracking_url, note, created_at")
+    .eq("project_id", project.id)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (shipError) console.error("FACTORY SHIPMENTS:", shipError.message);
+  const shipments = shipData ?? [];
+  const currentShipment = latestShipment(shipments);
+  const shippingOpenNow = shippingOpen(project.status);
+  const carrierLabel = (carrier: string, name: string | null) => {
+    if (!zh) return carrierDisplay(carrier, name);
+    return carrier === "other" ? name?.trim() || CARRIER_ZH.other : (CARRIER_ZH[carrier] ?? carrier);
+  };
+  const productionOpenNow = project.status === "production" || project.status === "qc";
+  const proofLinks = await Promise.all(
+    proofs.map(async (proof) => {
+      const { data } = await supabase.storage.from("project-files").createSignedUrl(proof.file_path, SIGNED_URL_SECONDS, { download: proof.file_name });
+      return data?.signedUrl ?? null;
+    })
+  );
   const { data: noteData, error: noteError } = await supabase
     .from("factory_change_notes")
     .select("id, kind, what_changed, reason, created_at")
@@ -143,7 +202,7 @@ export default async function FactoryProjectPage({
   const bannerCopy = {
     ...FACTORY_MESSAGES,
     ...(zh ? MESSAGES_ZH : {}),
-    ...(why ? { quote_invalid: why, change_invalid: why, thread_failed: why, correction_failed: why } : {}),
+    ...(why ? { quote_invalid: why, change_invalid: why, thread_failed: why, correction_failed: why, proof_invalid: why, prod_invalid: why, ship_invalid: why } : {}),
   };
   const usd = (value: unknown) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(Number(value));
   const date = (value: string) => formatDate(value, lang);
@@ -269,6 +328,210 @@ export default async function FactoryProjectPage({
                 })}
               </ul>
             </div>
+          )}
+        </section>
+      )}
+
+      {(project.status === "proof" || proofs.length > 0) && (
+        <section aria-labelledby="proof-heading" className="mt-6 rounded-[28px] border-2 border-black bg-white p-5 sm:p-7">
+          <h2 id="proof-heading" className="text-[22px] font-black tracking-[-0.04em]">
+            {t.proofHeading}
+          </h2>
+          {project.status === "proof" ? (
+            <>
+              <p className="mt-1 text-[14px] text-zinc-700">{t.proofIntro}</p>
+              <ProofForm
+                projectNumber={project.project_number}
+                lang={lang}
+                uploadFailed={zh ? MESSAGES_ZH.proof_invalid : FACTORY_MESSAGES.proof_invalid}
+                labels={{ file: t.proofFile, note: t.proofNote, noteHint: t.proofNoteHint, send: t.proofSend, sending: t.proofSending }}
+              />
+            </>
+          ) : (
+            <p className="mt-1 text-[14px] text-zinc-700">{t.proofNotYet}</p>
+          )}
+
+          {proofs.length > 0 ? (
+            <div className="mt-6 border-t-2 border-dashed border-black/10 pt-5">
+              <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-zinc-500">{t.proofSent}</p>
+              <ul className="mt-3 grid gap-3">
+                {proofs.map((proof, index) => (
+                  <li key={proof.id} className="rounded-2xl bg-zinc-50 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[15px] font-extrabold">{t.proofVersion(proof.version)}</p>
+                      <span className="rounded-full border-2 border-black bg-white px-3 py-1 text-[12px] font-extrabold">
+                        {zh ? (PROOF_STATUS_ZH[proof.status] ?? proof.status) : proofStatusLabel(proof.status, true)}
+                      </span>
+                    </div>
+                    <p className="mt-1 break-all text-[13px] text-zinc-600">
+                      {proof.file_name} · {date(proof.created_at)}
+                    </p>
+                    {proof.note && <p className="mt-1 text-[14px] text-zinc-800">{proof.note}</p>}
+                    {proof.customer_comment && (
+                      <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13px] font-semibold text-amber-900">
+                        {t.proofCustomerSaid} {proof.customer_comment}
+                      </p>
+                    )}
+                    {proofLinks[index] && (
+                      <a href={proofLinks[index] ?? undefined} className="mt-2 inline-flex min-h-[40px] items-center text-[14px] font-extrabold underline decoration-2 underline-offset-4">
+                        {t.proofOpen}
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="mt-5 text-[14px] text-zinc-600">{t.proofNone}</p>
+          )}
+        </section>
+      )}
+
+      {(productionOpenNow || updates.length > 0) && (
+        <section aria-labelledby="production-heading" className="mt-6 rounded-[28px] border-2 border-black bg-white p-5 sm:p-7">
+          <h2 id="production-heading" className="text-[22px] font-black tracking-[-0.04em]">
+            {t.prodHeading}
+          </h2>
+          {productionOpenNow ? (
+            <>
+              <p className="mt-1 text-[14px] text-zinc-700">{t.prodIntro}</p>
+              <ProductionForm
+                projectNumber={project.project_number}
+                lang={lang}
+                uploadFailed={zh ? MESSAGES_ZH.prod_invalid : FACTORY_MESSAGES.prod_invalid}
+                labels={{
+                  step: t.prodStep,
+                  choose: t.choose,
+                  note: t.prodNote,
+                  noteHint: t.prodNoteHint,
+                  photo: t.prodPhoto,
+                  photoQc: t.prodPhotoQc,
+                  send: t.prodSend,
+                  sending: t.prodSending,
+                  stepNames: zh ? PRODUCTION_STEP_ZH : Object.fromEntries(["materials", "printing", "finishing", "assembly", "packing", "qc"].map((k) => [k, productionStepLabel(k)])),
+                }}
+              />
+            </>
+          ) : (
+            <p className="mt-1 text-[14px] text-zinc-700">{t.prodNotYet}</p>
+          )}
+
+          {updates.length > 0 ? (
+            <div className="mt-6 border-t-2 border-dashed border-black/10 pt-5">
+              <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-zinc-500">{t.prodPosted}</p>
+              <ul className="mt-3 grid gap-3">
+                {updates.map((update, index) => (
+                  <li key={update.id} className="rounded-2xl bg-zinc-50 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[15px] font-extrabold">{zh ? (PRODUCTION_STEP_ZH[update.step] ?? update.step) : productionStepLabel(update.step)}</p>
+                      <span className="text-[13px] text-zinc-600">{date(update.created_at)}</span>
+                    </div>
+                    {update.note && <p className="mt-1 text-[14px] text-zinc-800">{update.note}</p>}
+                    {updateLinks[index] && (
+                      <a href={updateLinks[index] ?? undefined} className="mt-2 inline-flex min-h-[40px] items-center text-[14px] font-extrabold underline decoration-2 underline-offset-4">
+                        {t.proofOpen}
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="mt-5 text-[14px] text-zinc-600">{t.prodNone}</p>
+          )}
+        </section>
+      )}
+
+      {(shippingOpenNow || shipments.length > 0) && (
+        <section aria-labelledby="shipping-heading" className="mt-6 rounded-[28px] border-2 border-black bg-white p-5 sm:p-7">
+          <h2 id="shipping-heading" className="text-[22px] font-black tracking-[-0.04em]">
+            {t.shipHeading}
+          </h2>
+          {shippingOpenNow ? (
+            <>
+              <p className="mt-1 text-[14px] text-zinc-700">{t.shipIntro}</p>
+              <form action={recordShipment} className="mt-4 grid gap-4">
+                <input type="hidden" name="project_number" value={project.project_number} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-[12px] font-bold uppercase tracking-[0.1em] text-zinc-600">
+                    {t.shipCarrier}
+                    <select name="carrier" required defaultValue="" className="mt-1.5 h-12 w-full rounded-xl border-2 border-zinc-300 bg-white px-3 text-[15px] font-semibold text-zinc-900 outline-none transition focus:border-black">
+                      <option value="" disabled>
+                        {t.choose}
+                      </option>
+                      {SHIPPING_CARRIERS.map((carrier) => (
+                        <option key={carrier} value={carrier}>
+                          {carrierLabel(carrier, null)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-[12px] font-bold uppercase tracking-[0.1em] text-zinc-600">
+                    {t.shipCarrierName}
+                    <input name="carrier_name" maxLength={80} autoComplete="off" className="mt-1.5 h-12 w-full rounded-xl border-2 border-zinc-300 bg-white px-3 text-[15px] font-semibold text-zinc-900 outline-none transition focus:border-black" />
+                  </label>
+                </div>
+                <label className="block text-[12px] font-bold uppercase tracking-[0.1em] text-zinc-600">
+                  {t.shipNumber}
+                  <input name="tracking_number" required maxLength={100} autoComplete="off" className="mt-1.5 h-12 w-full rounded-xl border-2 border-zinc-300 bg-white px-3 text-[15px] font-semibold text-zinc-900 outline-none transition focus:border-black" />
+                </label>
+                <label className="block text-[12px] font-bold uppercase tracking-[0.1em] text-zinc-600">
+                  {t.shipUrl}
+                  <input name="tracking_url" inputMode="url" maxLength={500} autoComplete="off" placeholder="https://…" className="mt-1.5 h-12 w-full rounded-xl border-2 border-zinc-300 bg-white px-3 text-[15px] font-semibold text-zinc-900 outline-none transition focus:border-black" />
+                </label>
+                <label className="block text-[12px] font-bold uppercase tracking-[0.1em] text-zinc-600">
+                  {t.shipNote}
+                  <textarea
+                    name="note"
+                    rows={2}
+                    maxLength={500}
+                    placeholder={t.shipNoteHint}
+                    className="mt-1.5 w-full rounded-xl border-2 border-zinc-300 bg-white px-3 py-2.5 text-[15px] font-medium leading-relaxed text-zinc-900 outline-none transition focus:border-black"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="group flex min-h-[52px] w-full items-center justify-between rounded-full border-[3px] border-black bg-[var(--dcl-lime)] px-5 text-[15px] font-extrabold transition active:scale-[0.98] sm:w-auto sm:min-w-[260px]"
+                >
+                  {t.shipSave}
+                  <ArrowIcon className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+                </button>
+              </form>
+            </>
+          ) : (
+            <p className="mt-1 text-[14px] text-zinc-700">{t.shipNotYet}</p>
+          )}
+
+          {shipments.length > 0 ? (
+            <div className="mt-6 border-t-2 border-dashed border-black/10 pt-5">
+              <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-zinc-500">{t.shipSaved}</p>
+              <ul className="mt-3 grid gap-3">
+                {shipments.map((shipment) => {
+                  const link = trackingLinkToShow(shipment);
+                  return (
+                    <li key={shipment.id} className="rounded-2xl bg-zinc-50 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[15px] font-extrabold">
+                          {carrierLabel(shipment.carrier, shipment.carrier_name)} · {shipment.tracking_number}
+                        </p>
+                        {currentShipment?.id === shipment.id && (
+                          <span className="rounded-full border-2 border-black bg-white px-3 py-1 text-[12px] font-extrabold">{t.shipCurrent}</span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[13px] text-zinc-600">{date(shipment.created_at)}</p>
+                      {shipment.note && <p className="mt-1 text-[14px] text-zinc-800">{shipment.note}</p>}
+                      {link && (
+                        <a href={link} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-[40px] items-center text-[14px] font-extrabold underline decoration-2 underline-offset-4">
+                          {t.shipTrack}
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ) : (
+            <p className="mt-5 text-[14px] text-zinc-600">{t.shipNone}</p>
           )}
         </section>
       )}

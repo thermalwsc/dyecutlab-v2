@@ -6,7 +6,9 @@ import { requireRole } from "../../lib/auth/guard";
 import { sendStaffFactoryUpdateEmail } from "../../lib/brevo";
 import { notifyCustomerOfStageChange } from "../../lib/customerAlerts";
 import { factoryMoveFor } from "../../lib/factoryWork";
+import { shippingBlocked, type PaymentRow } from "../../lib/payments";
 import { sendStaffFactoryUpdateSms } from "../../lib/sendblue";
+import { paymentsEnabled } from "../../lib/squareClient";
 import { projectStatusLabel } from "../admin/statuses";
 import { createRateLimiter } from "../../lib/rateLimit";
 import { getServiceRoleSupabase, isServiceRoleConfigured } from "../../lib/supabase/admin";
@@ -59,6 +61,21 @@ export async function moveFactoryProject(formData: FormData) {
   if (!move || String(formData.get("from") ?? "") !== project.status) back(path, { error: "stale" });
 
   if (!isServiceRoleConfigured()) back(path, { error: "no_service_key" });
+
+  /* Shipping gate: the customer's second 50% must be paid first. Read with the service key because a
+     factory account cannot see payments. If the read fails, refuse rather than ship unpaid. */
+  if (move.to === "shipping" && paymentsEnabled()) {
+    const { data: paymentRows, error: paymentError } = await getServiceRoleSupabase()
+      .from("payments")
+      .select("kind, status, amount_cents")
+      .eq("project_id", project.id);
+    if (paymentError) {
+      console.error("FACTORY SHIP GATE ERROR:", paymentError.code, paymentError.message);
+      back(path, { error: "save_failed" });
+    }
+    if (shippingBlocked(move.to, true, (paymentRows ?? []) as PaymentRow[])) back(path, { error: "balance_unpaid" });
+  }
+
   /* acting_user_id tells the activity history who pressed the button: this write
      uses the service role, so the database cannot see the user itself. The
      trigger records it and clears it again. If the activity migration has not

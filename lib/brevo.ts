@@ -25,6 +25,7 @@ import { renderEmail } from "./emailLayout";
 import { CONTACT } from "./contact";
 import { type FactoryQuoteAlertInput, buildFactoryQuoteAlert } from "./factoryQuoteAlert";
 import { type PaymentReceiptInput, type StaffPaymentAlertInput, buildPaymentReceipt, buildStaffPaymentAlert } from "./paymentEmail";
+import { type CustomerMail, type ProofAnsweredInput, buildProofAnsweredAlert } from "./progressEmail";
 
 const BREVO_API_BASE = "https://api.brevo.com/v3";
 const BREVO_TIMEOUT_MS = 8000;
@@ -623,6 +624,87 @@ export async function sendStaffPaymentEmail(input: StaffPaymentAlertInput & { pr
     return { status: "sent" };
   } catch (error) {
     console.error("BREVO STAFF PAYMENT EMAIL ERROR:", error);
+    return { status: "failed", detail: errorMessage(error) };
+  }
+}
+
+/* Customer email about their order's progress (a proof is ready, a production step is done, the order shipped).
+   It is about their own order, so it needs no marketing consent. The words come from lib/progressEmail.ts;
+   nothing here undoes the step it is about if it fails. `tag` names the kind in Brevo's logs. */
+export async function sendCustomerProgressEmail(mail: CustomerMail, to: string, tag: string): Promise<ChannelResult> {
+  const { apiKey, senderEmail, senderName } = getEmailConfig();
+
+  if (!apiKey) {
+    return { status: "skipped", detail: "BREVO_API_KEY is not configured." };
+  }
+
+  if (!senderEmail) {
+    return { status: "skipped", detail: "BREVO_SENDER_EMAIL is not configured." };
+  }
+
+  const { html, text } = renderEmail({
+    eyebrow: "Your order",
+    greeting: mail.greeting,
+    headline: mail.headline,
+    intro: mail.detail,
+    rows: mail.rows,
+    cta: { label: mail.ctaLabel, url: mail.ctaUrl },
+    footer: "You are getting this because you have a project at DYE CUT LAB. Questions? Just reply to this email.",
+  });
+
+  try {
+    await brevoPost("/smtp/email", apiKey, {
+      sender: { name: senderName, email: senderEmail },
+      replyTo: { name: "DYE CUT LAB", email: CONTACT.email },
+      to: [{ email: to }],
+      subject: mail.subject,
+      htmlContent: html,
+      textContent: text,
+      tags: [tag],
+    });
+
+    return { status: "sent" };
+  } catch (error) {
+    console.error("BREVO CUSTOMER PROGRESS EMAIL ERROR:", error);
+    return { status: "failed", detail: errorMessage(error) };
+  }
+}
+
+/* Team alert when the customer answers a proof. The words come from lib/progressEmail.ts. */
+export async function sendStaffProofAnsweredEmail(input: ProofAnsweredInput & { projectUrl: string }): Promise<ChannelResult> {
+  const { apiKey, senderEmail, senderName } = getEmailConfig();
+  const { email: staffEmail } = getStaffDestinations();
+
+  if (!apiKey) {
+    return { status: "skipped", detail: "BREVO_API_KEY is not configured." };
+  }
+
+  if (!senderEmail) {
+    return { status: "skipped", detail: "BREVO_SENDER_EMAIL is not configured." };
+  }
+
+  const alert = buildProofAnsweredAlert(input);
+  const { html, text } = renderEmail({
+    eyebrow: `Hi ${CONTACT.personName} — proof answered`,
+    headline: alert.headline,
+    rows: alert.rows,
+    cta: { label: "Open it in the team workspace", url: input.projectUrl },
+    footer: alert.footer,
+  });
+
+  try {
+    await brevoPost("/smtp/email", apiKey, {
+      sender: { name: senderName, email: senderEmail },
+      to: [{ email: staffEmail }],
+      subject: alert.headline,
+      htmlContent: html,
+      textContent: text,
+      tags: ["proof_answered_staff"],
+    });
+
+    return { status: "sent" };
+  } catch (error) {
+    console.error("BREVO STAFF PROOF ANSWERED EMAIL ERROR:", error);
     return { status: "failed", detail: errorMessage(error) };
   }
 }

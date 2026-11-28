@@ -98,6 +98,9 @@ export default function PaymentCard({ projectId }: { projectId: string }) {
 
   if (!data?.enabled) return null;
   const payments = data.payments ?? [];
+  /* the newest payment of the kind that is due now, when it failed or was cancelled (and no new one waits) */
+  const newestDue = data.next ? [...payments].reverse().find((p) => p.kind === data.next?.due) : undefined;
+  const failedBefore = newestDue && (newestDue.status === "failed" || newestDue.status === "canceled") ? newestDue : null;
   if (!data.next && payments.length === 0 && !returning) return null;
 
   return (
@@ -113,6 +116,14 @@ export default function PaymentCard({ projectId }: { projectId: string }) {
             : confirming
               ? "Thank you! We are confirming your payment. This usually takes a few seconds."
               : "We have not heard from the payment page yet. If you paid, it will show here shortly. Refresh in a minute."}
+        </p>
+      )}
+
+      {failedBefore && !confirming && (
+        <p role="status" className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-[14px] font-semibold text-amber-900">
+          {failedBefore.status === "canceled"
+            ? "Your last payment was cancelled, so nothing was charged. You can try again below."
+            : "Your last payment did not go through, so nothing was charged. You can try again below."}
         </p>
       )}
 

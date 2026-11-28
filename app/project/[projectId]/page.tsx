@@ -25,6 +25,9 @@ import { latestMessage, toPreview } from "../../../lib/messagePreview";
 import { describeCustomerVersion, type CustomerQuoteVersion } from "../../../lib/quoteVersions";
 import { ESTIMATES_IN_APP } from "../../../lib/siteFlags";
 import PaymentCard from "./PaymentCard";
+import ProductionCard from "./ProductionCard";
+import ProofCard from "./ProofCard";
+import ShippingCard from "./ShippingCard";
 import {
   canShowThumbnail,
   downloadHref,
@@ -1352,6 +1355,18 @@ export default function ProjectPage() {
 
           <PaymentCard projectId={projectId} />
 
+          {/* PROOF (shows only once the factory has sent one) */}
+
+          <ProofCard projectId={projectId} />
+
+          {/* PRODUCTION UPDATES (shows only once the factory has posted one) */}
+
+          <ProductionCard projectId={projectId} />
+
+          {/* SHIPPING (shows only once the factory has saved the tracking number) */}
+
+          <ShippingCard projectId={projectId} />
+
           {/* PROJECT BRIEF */}
 
           <section className="section brief-section">
@@ -2358,6 +2373,60 @@ function BriefItem({
   );
 }
 
+/* One small line icon per journey step (lib/projectJourney.ts): Brief, Quote, Proof, Production, Delivery.
+   Drawn here so there is no icon library to load. Decorative: the step's name and state are read out
+   by the screen-reader text next to it. */
+function StepIcon({ label }: { label: string }) {
+  const paths: Record<string, React.ReactNode> = {
+    Brief: (
+      <>
+        <rect x="5" y="4.5" width="14" height="17" rx="2" />
+        <path d="M9 4.5V3h6v1.5" />
+        <path d="M8.5 11h7M8.5 14.5h7M8.5 18h4" />
+      </>
+    ),
+    Quote: (
+      <>
+        <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+        <path d="M9.5 8h5M9.5 12h5" />
+      </>
+    ),
+    Proof: (
+      <>
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+        <circle cx="12" cy="12" r="3" />
+      </>
+    ),
+    Production: (
+      <>
+        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+        <path d="M4 7.5l8 4.5 8-4.5M12 12v9" />
+      </>
+    ),
+    Delivery: (
+      <>
+        <path d="M2 6h11v10H2z" />
+        <path d="M13 9h4l3.5 3.5V16H13z" />
+        <circle cx="6.5" cy="17.5" r="1.8" />
+        <circle cx="16.5" cy="17.5" r="1.8" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="timeline-icon"
+    >
+      {paths[label] ?? <circle cx="12" cy="12" r="4" />}
+    </svg>
+  );
+}
+
 function TimelineStep({
   label,
   active,
@@ -2384,6 +2453,7 @@ function TimelineStep({
   return (
     <div className="timeline-step" aria-current={active ? "step" : undefined}>
       <span
+        aria-hidden="true"
         className={
           active
             ? "timeline-dot active"
@@ -2391,7 +2461,9 @@ function TimelineStep({
             ? "timeline-dot done"
             : "timeline-dot"
         }
-      />
+      >
+        <StepIcon label={label} />
+      </span>
 
       <strong
         className={
@@ -2688,25 +2760,37 @@ const styles = `
     text-align: center;
   }
 
+  /* each step is a round badge with its own icon: outlined while upcoming, black when done, lime now */
   .timeline-dot {
-    width: 17px;
-    height: 17px;
-    display: block;
-    margin: 0 auto 16px;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
     border-radius: 50%;
-    border: 1px solid #c8c8cf;
+    border: 1.5px solid #c8c8cf;
     background: #ffffff;
+    color: #a1a1aa;
+  }
+
+  .timeline-icon {
+    width: 18px;
+    height: 18px;
+    display: block;
   }
 
   .timeline-dot.done {
     border-color: #0a0a0a;
     background: #0a0a0a;
+    color: #ffffff;
   }
 
   .timeline-dot.active {
     box-shadow: 0 0 0 4px rgba(194, 242, 58, 0.35);
     border-color: #c2f23a;
     background: #c2f23a;
+    color: #0a0a0a;
   }
 
   .timeline-label {
@@ -2832,7 +2916,7 @@ const styles = `
     height: 2px;
     background: #dedee2;
     flex: 1;
-    margin-top: 8px;
+    margin-top: 16px;
   }
 
   .current-card {
@@ -3783,9 +3867,14 @@ const styles = `
     }
 
     .timeline-dot {
-      width: 14px;
-      height: 14px;
-      margin-bottom: 13px;
+      width: 28px;
+      height: 28px;
+      margin-bottom: 10px;
+    }
+
+    .timeline-icon {
+      width: 15px;
+      height: 15px;
     }
 
     .timeline-label {
@@ -3793,7 +3882,7 @@ const styles = `
     }
 
     .timeline-line {
-      margin-top: 6px;
+      margin-top: 13px;
     }
 
     .current-card {
