@@ -16,6 +16,9 @@ import {
   portalText,
   stageLabelFor,
 } from "../lib/factoryI18n.ts";
+import { parseShipment, shippingDatabaseMessage } from "../lib/shipping.ts";
+import { PRODUCTION_PHOTO_MAX_BYTES, parseProductionUpdate, productionDatabaseMessage } from "../lib/productionUpdates.ts";
+import { PROOF_MAX_BYTES, parseProofRecord, proofDatabaseMessage, storedProofError } from "../lib/proofs.ts";
 import { CHANGE_KINDS, changeDatabaseMessage, parseFactoryChange } from "../lib/factoryChange.ts";
 import { FACTORY_QUOTE_STATUSES, parseFactoryQuote, quoteDatabaseMessage } from "../lib/factoryQuote.ts";
 import { BRIEF_FIELDS, FACTORY_MESSAGES, FACTORY_MOVES, FILE_CATEGORY_LABELS, factoryNextFor } from "../lib/factoryWork.ts";
@@ -131,6 +134,54 @@ test("every sentence a refused form can come back with has a Chinese version", (
   correction({ message_id: ID, kind: "number", new_text: "x".repeat(12001) });
   correction({ message_id: ID, kind: "number", new_text: "x", note: "y".repeat(1001) });
   correction({ message_id: ID, kind: "other", new_text: "x" });
+
+  /* proofs: every sentence the proof form and the proof save can come back with */
+  const proofForm = (fields: Record<string, string>) => {
+    const result = parseProofRecord("DCL-00110", (name) => fields[name] ?? null);
+    if (!result.ok) sentences.push(result.message);
+  };
+  const okProof = { file_path: "DCL-00110/proofs/1-a.png", file_name: "a.png", content_type: "image/png", size_bytes: "10" };
+  proofForm({});
+  proofForm({ ...okProof, file_path: "OTHER/x.png" });
+  proofForm({ ...okProof, file_name: "" });
+  proofForm({ ...okProof, file_name: "x".repeat(201) });
+  proofForm({ ...okProof, content_type: "text/html" });
+  proofForm({ ...okProof, size_bytes: "0" });
+  proofForm({ ...okProof, size_bytes: String(PROOF_MAX_BYTES + 1) });
+  proofForm({ ...okProof, note: "x".repeat(1001) });
+  for (const code of ["23514", "23505", "42501", "XX000"]) sentences.push(proofDatabaseMessage({ code }));
+  sentences.push(storedProofError(null, { type: "image/png", size: 1 }) ?? "", storedProofError({ size: 2 }, { type: "image/png", size: 1 }) ?? "");
+
+  /* production updates */
+  const prodForm = (fields: Record<string, string>) => {
+    const result = parseProductionUpdate("DCL-00110", (name) => fields[name] ?? null);
+    if (!result.ok) sentences.push(result.message);
+  };
+  const okPhoto = { photo_path: "DCL-00110/production/1-a.jpg", photo_name: "a.jpg", photo_type: "image/jpeg", photo_size: "10" };
+  prodForm({});
+  prodForm({ step: "qc" });
+  prodForm({ step: "printing", note: "x".repeat(1001) });
+  prodForm({ step: "printing", photo_name: "a.jpg" });
+  prodForm({ step: "printing", ...okPhoto, photo_path: "OTHER/x.jpg" });
+  prodForm({ step: "printing", ...okPhoto, photo_type: "application/pdf" });
+  prodForm({ step: "printing", ...okPhoto, photo_size: "0" });
+  prodForm({ step: "printing", ...okPhoto, photo_size: String(PRODUCTION_PHOTO_MAX_BYTES + 1) });
+  prodForm({ step: "printing", ...okPhoto, photo_name: "x".repeat(201) });
+  for (const code of ["23514", "42501", "XX000"]) sentences.push(productionDatabaseMessage({ code }));
+
+  /* shipping details */
+  const shipForm = (fields: Record<string, string>) => {
+    const result = parseShipment((name) => fields[name] ?? null);
+    if (!result.ok) sentences.push(result.message);
+  };
+  shipForm({});
+  shipForm({ carrier: "ups" });
+  shipForm({ carrier: "ups", tracking_number: "123" });
+  shipForm({ carrier: "other", tracking_number: "LOCAL-12345" });
+  shipForm({ carrier: "other", carrier_name: "x".repeat(81), tracking_number: "LOCAL-12345" });
+  shipForm({ carrier: "ups", tracking_number: "1Z999AA10123456784", tracking_url: "http://example.com" });
+  shipForm({ carrier: "ups", tracking_number: "1Z999AA10123456784", note: "x".repeat(501) });
+  for (const code of ["23514", "42501", "XX000"]) sentences.push(shippingDatabaseMessage({ code }));
 
   assert.ok(sentences.length >= 20);
   for (const sentence of new Set(sentences)) {

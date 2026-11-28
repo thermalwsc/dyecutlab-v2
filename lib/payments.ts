@@ -110,6 +110,12 @@ export function balancePaid(payments: PaymentRow[]): boolean {
   return payments.some((p) => p.kind === "balance" && p.status === "paid");
 }
 
+/* The shipping gate: true when the factory must be refused "Mark as shipped". Applies only while payments
+   are switched on for this server (so projects on a site that is not taking payments yet are never stuck). */
+export function shippingBlocked(moveTo: string, paymentsOn: boolean, payments: PaymentRow[]): boolean {
+  return moveTo === "shipping" && paymentsOn && !balancePaid(payments);
+}
+
 export function depositPaid(payments: PaymentRow[]): boolean {
   return payments.some((p) => p.kind === "deposit" && p.status === "paid");
 }

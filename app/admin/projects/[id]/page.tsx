@@ -13,6 +13,8 @@ import ProjectFields from "../ProjectForm";
 import EstimatePanel from "./EstimatePanel";
 import ChangeNotesPanel from "./ChangeNotesPanel";
 import FactoryQuotePanel from "./FactoryQuotePanel";
+import PaymentsPanel from "./PaymentsPanel";
+import ProductionPanel from "./ProductionPanel";
 import ThreadPanel from "./ThreadPanel";
 
 export const metadata: Metadata = { title: "Project — DYE CUT LAB", robots: { index: false } };
@@ -98,6 +100,10 @@ export default async function ProjectDetail({
           </Panel>
 
           <FactoryQuotePanel project={{ id: project.id, product_type: project.product_type }} supabase={supabase} />
+
+          <PaymentsPanel projectId={project.id} supabase={supabase} />
+
+          <ProductionPanel projectId={project.id} supabase={supabase} />
 
           <ThreadPanel projectId={project.id} hasFactory={Boolean(project.factory_id)} supabase={supabase} />
 

@@ -16,6 +16,7 @@ import {
   nextPayment,
   paymentDatabaseMessage,
   paymentStatusLabel,
+  shippingBlocked,
   splitCents,
   toCents,
   type PaymentRow,
@@ -143,4 +144,14 @@ test("a database refusal becomes a plain sentence and never leaks the database w
     const text = paymentDatabaseMessage(error);
     assert.ok(!/relation|constraint|payments|violates|trigger/.test(text), text);
   }
+});
+
+test("the shipping gate refuses shipping until the balance is paid, only while payments are on", () => {
+  const dep = [{ kind: "deposit", status: "paid", amount_cents: 50000 }];
+  const both = [...dep, { kind: "balance", status: "paid", amount_cents: 50000 }];
+  assert.equal(shippingBlocked("shipping", true, dep), true);
+  assert.equal(shippingBlocked("shipping", true, []), true);
+  assert.equal(shippingBlocked("shipping", true, both), false);
+  assert.equal(shippingBlocked("shipping", false, dep), false);
+  assert.equal(shippingBlocked("qc", true, []), false);
 });
