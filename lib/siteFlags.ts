@@ -19,7 +19,9 @@ export const SHOW_BETA_SIGNUP = false;
    opens something that does not exist. Flip each to true when its view is
    live; lib/projectJourney.ts then shows "Review estimate" / "Review proof". */
 export const ESTIMATES_IN_APP = false;
-export const PROOFS_IN_APP = false;
+/* The proof view is live since week 9 (the Proof card on the project page, with Approve and Request
+   changes), so customers are sent there instead of being told it was texted. */
+export const PROOFS_IN_APP = true;
 
 /* The four-icon strip (Fast Quotes, Trusted Factories, Great Quality,
    English & Spanish) under the /start form. The client asked to remove it, so
