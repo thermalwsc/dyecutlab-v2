@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportCaught } from "../../../../../lib/errorReport";
 import { notifyProofAnswered } from "../../../../../lib/progressAlerts";
 import { proofDatabaseMessage, proofDecisionError, proofsOpen, waitingProof } from "../../../../../lib/proofs";
 import { createRateLimiter } from "../../../../../lib/rateLimit";
@@ -127,6 +128,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ pr
     return NextResponse.json({ success: true, result });
   } catch (error) {
     console.error("DECIDE PROOF ROUTE ERROR:", error);
+    await reportCaught("Answering a proof", error, "/api/projects/:project/proofs", "POST");
     return NextResponse.json({ error: "That could not be saved. Please try again." }, { status: 500 });
   }
 }

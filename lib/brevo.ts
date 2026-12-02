@@ -708,3 +708,35 @@ export async function sendStaffProofAnsweredEmail(input: ProofAnsweredInput & { 
     return { status: "failed", detail: errorMessage(error) };
   }
 }
+
+/* Team alert when the live site hits an unexpected error. The words come from lib/errorAlert.ts and hold nothing private.
+   Called only from lib/errorReport.ts, which limits how often it is sent. */
+export async function sendStaffErrorEmail(alert: { subject: string; headline: string; rows: { label: string; value: string }[]; footer: string }): Promise<ChannelResult> {
+  const { apiKey, senderEmail, senderName } = getEmailConfig();
+  const { email: staffEmail } = getStaffDestinations();
+
+  if (!apiKey) return { status: "skipped", detail: "BREVO_API_KEY is not configured." };
+  if (!senderEmail) return { status: "skipped", detail: "BREVO_SENDER_EMAIL is not configured." };
+
+  const { html, text } = renderEmail({
+    eyebrow: `Hi ${CONTACT.personName} — site error`,
+    headline: alert.headline,
+    rows: alert.rows,
+    footer: alert.footer,
+  });
+
+  try {
+    await brevoPost("/smtp/email", apiKey, {
+      sender: { name: senderName, email: senderEmail },
+      to: [{ email: staffEmail }],
+      subject: alert.subject,
+      htmlContent: html,
+      textContent: text,
+      tags: ["site_error_staff"],
+    });
+    return { status: "sent" };
+  } catch (error) {
+    console.error("BREVO STAFF ERROR EMAIL ERROR:", error);
+    return { status: "failed", detail: errorMessage(error) };
+  }
+}

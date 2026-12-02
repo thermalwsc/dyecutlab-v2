@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadPaymentContext } from "../../../../../lib/paymentContext";
+import { reportCaught } from "../../../../../lib/errorReport";
 import { startPayment } from "../../../../../lib/paymentStartServer";
 import { createRateLimiter } from "../../../../../lib/rateLimit";
 import { paymentsEnabled } from "../../../../../lib/squareClient";
@@ -91,6 +92,7 @@ export async function POST(
     return NextResponse.json({ success: true, url: result.url, resumed: result.resumed });
   } catch (error) {
     console.error("START PAYMENT ROUTE ERROR:", error);
+    await reportCaught("Starting a payment", error, "/api/projects/:project/payments", "POST");
     return NextResponse.json({ error: "The payment could not be started. Please try again." }, { status: 500 });
   }
 }

@@ -51,7 +51,7 @@ not inherit the old memory folder (`C:\Users\Administrator\.claude\projects\G--D
 | 7 | Nov 9 to 13 | Bilingual layer (English and Chinese), translation guard, corrections | Done |
 | 8 | Nov 16 to 20 | Payments with Square (sandbox, then a real $1.00 on the client's account) | Done |
 | 9 | Nov 23 to 27 | Proofs, production updates, shipping and tracking, progress emails | Done, live |
-| **10** | **Nov 30 to Dec 4** | **Testing and launch readiness** | **In progress: Mon and Tue done** |
+| **10** | **Nov 30 to Dec 4** | **Testing and launch readiness** | **In progress: Mon, Tue and Wed done** |
 | 11 | Dec 7 to 11 | Private beta: first real customers and the partner factory, beta dashboard | Not started |
 | 12 | Dec 14 to 18 | Observe, fix, beta report, plan after beta | Not started |
 
@@ -178,7 +178,7 @@ only**. Nothing in a Claude account holds them, so changing Claude account chang
 
 | Service | Notes |
 |---|---|
-| Supabase | One project holds everything (all data is still test data). Apply migrations by pasting in the SQL editor. A second project for tests is planned (week 10 Wed). |
+| Supabase | One project holds everything (all data is still test data). Apply migrations by pasting in the SQL editor. A second project for tests is prepared in code (week 10 Wed) but the user has not created it yet: see `supabase/test-database/README.md`. |
 | Vercel | Deploys `main`. Env changes need a **redeploy** to take effect. |
 | Square | Gilbert's live account (production). Webhook subscription points at the live URL with `payment.created` and `payment.updated`. Never ask Gilbert for a login. |
 | Brevo | Sends all emails. Works on the live site (confirmed Nov 28). |
@@ -257,15 +257,14 @@ again. Never leave one in the live database.
 - `origin/main` = `32cade5` (merge of pull request #1: weeks 8 and 9 work, commit `fe6d199`, plus the user's
   `5e453e8` "added handoff md and supabase/maintenance"). **Live runs this.**
 - **Not pushed:** commit `29c4402` (security tests, hardening of `safeInternalPath`, `PROOFS_IN_APP=true`).
-- **Uncommitted:** the `proofsOpen` helper (`lib/proofs.ts` and its three callers), three new test files
-  (`lifecycle`, `paymentRules`, `paymentScan`) and this file.
+- **Uncommitted:** the Wednesday work (error alerts and the test database tooling, listed in the Wed row of section 10).
 - **Plan:** the user wants ONE push for all of it. When they say commit, commit the rest, then they run
   `git push -u origin claude/strange-heyrovsky-f0ac9b`, then open a pull request in the browser:
   `https://github.com/thermalwsc/dyecutlab-v2/compare/main...claude/strange-heyrovsky-f0ac9b?expand=1`
   (click "Create pull request" twice: first opens the form, second submits). Merging deploys to the live site.
 - Until that merge, customers at the Proof stage still read the old "we sent it by text" wording.
 
-**Checks:** `npm test` 483 passing (450 committed plus 33 uncommitted), `npx tsc --noEmit` clean, `npx eslint`
+**Checks:** `npm test` 506 passing (483 committed plus 23 new from Wed), `npx tsc --noEmit` clean, `npx eslint`
 5 old warnings (`app/app/page.tsx`, `app/project/[projectId]/page.tsx`).
 
 **Live test data to delete after week 10's full test order** (admin only: project page, Delete):
@@ -284,7 +283,7 @@ again. Never leave one in the live database.
 |---|---|---|
 | Mon Nov 30 | Automated tests for sign-in and data security | **Done.** `authRoles.test.ts` (10), `securityScan.test.ts` (16). Found and fixed a weakness: `safeInternalPath` accepted `/` + tab + `/evil.com`. |
 | Tue Dec 1 | Automated tests for stages and payments | **Done.** `lifecycle.test.ts` (12), `paymentRules.test.ts` (10), `paymentScan.test.ts` (11); added `proofsOpen()`. Four deliberate breaks were all caught. Known edge: a 1-cent quote has a 0-cent balance. |
-| Wed Dec 2 | A separate test database; error monitoring | **Next.** Needs the user to create a second Supabase project and an error-monitoring account (for example Sentry free plan); keys go only in `.env.local` / Vercel. |
+| Wed Dec 2 | A separate test database; error monitoring | **Done in code, two parts need the user.** *Error alerts (no new account):* an unexpected server error emails the team address through Brevo; the same error at most once an hour, at most 10 an hour, routine noise ignored (redirects, aborted requests, Sendblue refusals), no headers, cookies, bodies or customer details in the email. Files: `lib/errorAlert.ts` (pure, `tests/errorAlert.test.ts`, 12 tests), `lib/errorReport.ts`, `sendStaffErrorEmail` in `lib/brevo.ts`, root `instrumentation.ts` (`onRequestError`), plus explicit reports in the Square notification, start-payment and proof-answer routes. Only sends from a deployed site (`NODE_ENV=production`); off with `ERROR_ALERTS=false` or `APP_ENV=test`; `ERROR_ALERTS=true` forces it in local dev. Proven on a local server with a deliberately failing route and a fake Brevo key: the chain reached Brevo (rejected by the fake key, so nothing was sent). A real email has not been seen yet. *Test database:* `npm run dev:test` (port 3001) reads only `.env.test.local` and refuses to start if anything could reach the real database, Square, Brevo or Sendblue (`lib/testDatabase.ts`, `scripts/env-run.mjs`, `tests/testDatabase.test.ts`, 11 tests); settings only in `.env.local` are blanked; orange TEST SITE bar when `APP_ENV=test`. `npm run db:build` joins the baseline and all migrations into `supabase/test-database/all-in-one.generated.sql` (ignored by git); `npm run seed:test` makes four `@example.test` accounts, a test factory and a margin. **Six legacy tables are in no migration**, so the user must run the read-only `supabase/test-database/export-legacy-baseline.sql` on the live database and save the cell as `baseline.sql`. **The replay on a fresh database is NOT proven** (no Postgres here, live DB off limits); expect to add a missing column or two to `baseline.sql` on the first run. User steps are in `supabase/test-database/README.md`. |
 | Thu Dec 3 | Security review | To do: RLS on every table, API routes and limits, secrets, permission rules per role; fix findings. |
 | Fri Dec 4 | Full test order start to finish with the test factory; release checklist; paperwork | To do: plan page, task log Days 49 to 53 (5 h each), invoice INV-2026-010 (dated Mon Dec 7), week 11 outline. Plan a tiny $2.00 order if real payments are used. |
 
@@ -316,7 +315,7 @@ again. Never leave one in the live database.
 
 **Waiting on the user:** send invoice INV-2026-009 (dated Nov 30) if not yet sent; redeploy the plan page and
 task log to Netlify; push and merge (section 9); delete test projects and Storage folders; create the test
-database and monitoring accounts (Wed); move `smtpkey.txt` out of the shared folder.
+Supabase project and follow `supabase/test-database/README.md` (Wed; no monitoring account is needed, alerts are email); move `smtpkey.txt` out of the shared folder.
 
 **Blueprint match (checked Dec 1 against the 22-page blueprint).** The core loop and the beta scope on blueprint
 page 13 are built. Gaps, most important first:
@@ -345,7 +344,7 @@ page 13 are built. Gaps, most important first:
 cd /g/DYECUTLAB/.claude/worktrees/strange-heyrovsky-f0ac9b      # or the main folder, G:\DYECUTLAB
 git log --oneline -5 && git status --short && git branch --show-current
 git fetch origin && git log --oneline -3 origin/main
-npm test 2>&1 | grep -E "^# (tests|pass|fail)"                   # expect 483 pass, 0 fail
+npm test 2>&1 | grep -E "^# (tests|pass|fail)"                   # expect 506 pass, 0 fail
 npx tsc --noEmit; echo tsc=$?                                    # expect 0
 curl -s -o /dev/null -w "live shipping route: HTTP %{http_code}\n" https://www.dyecutlab.com/api/projects/DCL-00113/shipping   # 401 = new code is live
 # settings: NAMES and LENGTHS only, never values
