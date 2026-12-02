@@ -23,7 +23,7 @@ import {
 import { threadLabels } from "../../../../lib/factoryThread";
 import { productionStepLabel } from "../../../../lib/productionUpdates";
 import { SHIPPING_CARRIERS, carrierDisplay, latestShipment, shippingOpen, trackingLinkToShow } from "../../../../lib/shipping";
-import { proofStatusLabel } from "../../../../lib/proofs";
+import { proofStatusLabel, proofsOpen } from "../../../../lib/proofs";
 import { getPortalLang } from "../../../../lib/portalLang";
 import { projectStatusLabel } from "../../../admin/statuses";
 import { Banner, param, type SearchParams } from "../../../admin/ui";
@@ -332,12 +332,12 @@ export default async function FactoryProjectPage({
         </section>
       )}
 
-      {(project.status === "proof" || proofs.length > 0) && (
+      {(proofsOpen(project.status) || proofs.length > 0) && (
         <section aria-labelledby="proof-heading" className="mt-6 rounded-[28px] border-2 border-black bg-white p-5 sm:p-7">
           <h2 id="proof-heading" className="text-[22px] font-black tracking-[-0.04em]">
             {t.proofHeading}
           </h2>
-          {project.status === "proof" ? (
+          {proofsOpen(project.status) ? (
             <>
               <p className="mt-1 text-[14px] text-zinc-700">{t.proofIntro}</p>
               <ProofForm

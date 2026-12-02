@@ -50,6 +50,11 @@ export function proofStatusLabel(status: string | null | undefined, team = false
    The file
    --------------------------------------------------------------------------- */
 
+/* Proofs are sent and answered only while the project is at the Proof stage (the database checks this too). */
+export function proofsOpen(status: string | null | undefined): boolean {
+  return (status || "").toLowerCase() === "proof";
+}
+
 /* A plain sentence when the chosen file cannot be a proof, or null when it can. */
 export function proofFileError(file: { name?: string | null; type?: string | null; size?: number | null }): string | null {
   const name = (file.name ?? "").trim();

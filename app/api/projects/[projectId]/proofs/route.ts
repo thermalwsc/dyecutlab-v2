@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { notifyProofAnswered } from "../../../../../lib/progressAlerts";
-import { proofDatabaseMessage, proofDecisionError, waitingProof } from "../../../../../lib/proofs";
+import { proofDatabaseMessage, proofDecisionError, proofsOpen, waitingProof } from "../../../../../lib/proofs";
 import { createRateLimiter } from "../../../../../lib/rateLimit";
 import { forbidden, getRouteSupabase, unauthorized } from "../../../../../lib/supabase/route";
 import { getServiceRoleSupabase, isServiceRoleConfigured } from "../../../../../lib/supabase/admin";
@@ -71,7 +71,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ pr
       success: true,
       proofs,
       /* only the project's owner answers, and only while the project is still at the Proof stage */
-      canDecide: Boolean(waiting) && project.owner_id === user.id && project.status === "proof",
+      canDecide: Boolean(waiting) && project.owner_id === user.id && proofsOpen(project.status),
     });
   } catch (error) {
     console.error("PROJECT PROOFS ROUTE ERROR:", error);
