@@ -278,3 +278,34 @@ test("every SQL check rolls itself back, so a check can never leave test data be
     assert.ok(!/\bcommit\s*;/i.test(sql), `${file} must never commit`);
   }
 });
+
+/* ---------------------------------------------------------------------------
+   Added in the week 10 security review
+   --------------------------------------------------------------------------- */
+
+test("every page is sent with the browser safety headers", () => {
+  const config = read("next.config.ts");
+  for (const header of ["X-Content-Type-Options", "nosniff", "X-Frame-Options", "DENY", "Referrer-Policy", "Permissions-Policy"]) {
+    assert.ok(config.includes(header), `next.config.ts is missing ${header}`);
+  }
+  assert.ok(config.includes('source: "/:path*"'), "the headers must apply to every path");
+});
+
+test("the private bucket stays private and has a size cap", () => {
+  const sql = migrations.map(sqlCode).join("\n");
+  assert.match(sql, /update storage\.buckets\s+set public = false/i, "the bucket must be switched to private");
+  assert.match(sql, /file_size_limit\s*=\s*52428800/, "the bucket must cap a single file at 50 MB");
+  assert.ok(!/set public = true/i.test(sql), "no migration may make the bucket public");
+});
+
+test("the project update route only writes cleaned text fields and does not reveal database hints", () => {
+  const route = read("app/api/projects/[projectId]/route.ts");
+  assert.match(route, /cleanProjectPatch\(/, "PATCH must clean the body first");
+  assert.ok(!/Row Level Security/i.test(route), "an error answer must not describe the database rules");
+  assert.ok(!/body\[field\]/.test(route), "the body must not be copied field by field without checks");
+});
+
+test("the error alert email can never carry request headers, cookies or bodies", () => {
+  const alert = read("lib/errorAlert.ts") + read("lib/errorReport.ts") + read("instrumentation.ts");
+  assert.ok(!/request\.headers|\.cookies|request\.body|\.json\(\)/.test(alert.replace(/\/\*[\s\S]*?\*\//g, "")), "an alert must use only the path, method and a cleaned message");
+});

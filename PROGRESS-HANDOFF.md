@@ -51,7 +51,7 @@ not inherit the old memory folder (`C:\Users\Administrator\.claude\projects\G--D
 | 7 | Nov 9 to 13 | Bilingual layer (English and Chinese), translation guard, corrections | Done |
 | 8 | Nov 16 to 20 | Payments with Square (sandbox, then a real $1.00 on the client's account) | Done |
 | 9 | Nov 23 to 27 | Proofs, production updates, shipping and tracking, progress emails | Done, live |
-| **10** | **Nov 30 to Dec 4** | **Testing and launch readiness** | **In progress: Mon, Tue and Wed done** |
+| **10** | **Nov 30 to Dec 4** | **Testing and launch readiness** | **In progress: Mon to Thu done** |
 | 11 | Dec 7 to 11 | Private beta: first real customers and the partner factory, beta dashboard | Not started |
 | 12 | Dec 14 to 18 | Observe, fix, beta report, plan after beta | Not started |
 
@@ -264,7 +264,7 @@ again. Never leave one in the live database.
   (click "Create pull request" twice: first opens the form, second submits). Merging deploys to the live site.
 - Until that merge, customers at the Proof stage still read the old "we sent it by text" wording.
 
-**Checks:** `npm test` 506 passing (483 committed plus 23 new from Wed), `npx tsc --noEmit` clean, `npx eslint`
+**Checks:** `npm test` 517 passing (506 committed plus 11 new from Thu), `npx tsc --noEmit` clean, `npx eslint`
 5 old warnings (`app/app/page.tsx`, `app/project/[projectId]/page.tsx`).
 
 **Live test data to delete after week 10's full test order** (admin only: project page, Delete):
@@ -284,7 +284,7 @@ again. Never leave one in the live database.
 | Mon Nov 30 | Automated tests for sign-in and data security | **Done.** `authRoles.test.ts` (10), `securityScan.test.ts` (16). Found and fixed a weakness: `safeInternalPath` accepted `/` + tab + `/evil.com`. |
 | Tue Dec 1 | Automated tests for stages and payments | **Done.** `lifecycle.test.ts` (12), `paymentRules.test.ts` (10), `paymentScan.test.ts` (11); added `proofsOpen()`. Four deliberate breaks were all caught. Known edge: a 1-cent quote has a 0-cent balance. |
 | Wed Dec 2 | A separate test database; error monitoring | **Done in code, two parts need the user.** *Error alerts (no new account):* an unexpected server error emails the team address through Brevo; the same error at most once an hour, at most 10 an hour, routine noise ignored (redirects, aborted requests, Sendblue refusals), no headers, cookies, bodies or customer details in the email. Files: `lib/errorAlert.ts` (pure, `tests/errorAlert.test.ts`, 12 tests), `lib/errorReport.ts`, `sendStaffErrorEmail` in `lib/brevo.ts`, root `instrumentation.ts` (`onRequestError`), plus explicit reports in the Square notification, start-payment and proof-answer routes. Only sends from a deployed site (`NODE_ENV=production`); off with `ERROR_ALERTS=false` or `APP_ENV=test`; `ERROR_ALERTS=true` forces it in local dev. Proven on a local server with a deliberately failing route and a fake Brevo key: the chain reached Brevo (rejected by the fake key, so nothing was sent). A real email has not been seen yet. *Test database:* `npm run dev:test` (port 3001) reads only `.env.test.local` and refuses to start if anything could reach the real database, Square, Brevo or Sendblue (`lib/testDatabase.ts`, `scripts/env-run.mjs`, `tests/testDatabase.test.ts`, 11 tests); settings only in `.env.local` are blanked; orange TEST SITE bar when `APP_ENV=test`. `npm run db:build` joins the baseline and all migrations into `supabase/test-database/all-in-one.generated.sql` (ignored by git); `npm run seed:test` makes four `@example.test` accounts, a test factory and a margin. **Six legacy tables are in no migration**, so the user must run the read-only `supabase/test-database/export-legacy-baseline.sql` on the live database and save the cell as `baseline.sql`. **The replay on a fresh database is NOT proven** (no Postgres here, live DB off limits); expect to add a missing column or two to `baseline.sql` on the first run. User steps are in `supabase/test-database/README.md`. |
-| Thu Dec 3 | Security review | To do: RLS on every table, API routes and limits, secrets, permission rules per role; fix findings. |
+| Thu Dec 3 | Security review | **Done in code; one migration for the user to paste.** Reviewed row security on all tables (all on, no open policies), every API route and server action, secrets, storage, headers. Findings fixed: (1) storage bucket had no file size cap, so an owner could upload past the route limits directly: migration `20261203000000_bucket_size_limit.sql` caps one file at 50 MB (**user must paste it; not live yet**); (2) PATCH `/api/projects/[projectId]` copied any value into the database and revealed database hints in an error: now `lib/projectFields.ts` accepts only short text, no hints (the route has no screen using it today); (3) no browser safety headers: added nosniff, frame deny, referrer policy, permissions policy in `next.config.ts` (verified on a local server); no CSP yet (needs a careful pass over Square checkout and Google sign-in). Four new scan tests in `securityScan.test.ts` plus `projectFields.test.ts`. Noted, not changed: customers can still edit spec fields after approval (a business rule for Gilbert); rate limiting is per server instance, not shared. |
 | Fri Dec 4 | Full test order start to finish with the test factory; release checklist; paperwork | To do: plan page, task log Days 49 to 53 (5 h each), invoice INV-2026-010 (dated Mon Dec 7), week 11 outline. Plan a tiny $2.00 order if real payments are used. |
 
 **Friday paperwork recipe** (scripts were temporary, redo them):
@@ -301,6 +301,15 @@ again. Never leave one in the live database.
 ---
 
 ## 11. Open items and what other people owe us
+
+**Postponed by the user (Dec 3): the separate test database.** Not needed for weeks 10 to 12; do it before risky
+changes or before real beta customers if wanted. The code is ready; the setup is in `supabase/test-database/README.md`.
+Order: create a second Supabase project; run the read-only `export-legacy-baseline.sql` on the live SQL Editor and save
+the cell as `baseline.sql` (the user's rule is that Claude never runs SQL on live, so ask first or let the user do it);
+`npm run db:build`; paste the generated SQL into the TEST project; fill `.env.test.local` (the user types keys and
+`TEST_SEED_PASSWORD`); `npm run seed:test`; `npm run dev:test`. The replay is unproven, so expect to add a column or two to `baseline.sql`.
+
+**Still to paste on live:** `supabase/migrations/20261203000000_bucket_size_limit.sql` (50 MB cap on the storage bucket).
 
 **Waiting on Gilbert** (a WhatsApp message with these was drafted; confirm whether it was sent and answered):
 1. **Margin %** to add on top of factory prices (one number, or per product or quantity). **Blocks real quotes.**
@@ -344,7 +353,7 @@ page 13 are built. Gaps, most important first:
 cd /g/DYECUTLAB/.claude/worktrees/strange-heyrovsky-f0ac9b      # or the main folder, G:\DYECUTLAB
 git log --oneline -5 && git status --short && git branch --show-current
 git fetch origin && git log --oneline -3 origin/main
-npm test 2>&1 | grep -E "^# (tests|pass|fail)"                   # expect 506 pass, 0 fail
+npm test 2>&1 | grep -E "^# (tests|pass|fail)"                   # expect 517 pass, 0 fail
 npx tsc --noEmit; echo tsc=$?                                    # expect 0
 curl -s -o /dev/null -w "live shipping route: HTTP %{http_code}\n" https://www.dyecutlab.com/api/projects/DCL-00113/shipping   # 401 = new code is live
 # settings: NAMES and LENGTHS only, never values

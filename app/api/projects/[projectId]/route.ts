@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cleanProjectPatch } from "../../../../lib/projectFields";
 import { forbidden, getRouteSupabase, unauthorized } from "../../../../lib/supabase/route";
 import { pickChatProject } from "../../../../lib/chatProject";
 
@@ -76,34 +77,18 @@ export async function PATCH(
     if (!user) return unauthorized();
     if (role === "factory") return forbidden();
 
-    const body = await request.json();
-
-    const allowedFields = [
-      "pouch_size",
-      "box_dimensions",
-      "material",
-      "finish",
-      "closure",
-      "artwork_status",
-      "size",
-    ] as const;
-
-    const updates: Record<string, unknown> = {};
-
-    for (const field of allowedFields) {
-      if (body[field] !== undefined) {
-        updates[field] = body[field];
-      }
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "That request could not be read." }, { status: 400 });
     }
 
-    if (Object.keys(updates).length === 0) {
-      return NextResponse.json(
-        {
-          error: "No valid project fields were provided.",
-        },
-        { status: 400 }
-      );
+    const cleaned = cleanProjectPatch(body);
+    if (!cleaned.ok) {
+      return NextResponse.json({ error: cleaned.error }, { status: 400 });
     }
+    const updates = cleaned.updates;
 
     /*
     |--------------------------------------------------------------------------
@@ -188,9 +173,7 @@ export async function PATCH(
 
       return NextResponse.json(
         {
-          error: "Project exists, but Supabase did not update it.",
-          details:
-            "The UPDATE returned zero rows. Check Row Level Security and UPDATE policies on the projects table.",
+          error: "Project exists, but it could not be updated.",
         },
         { status: 403 }
       );
