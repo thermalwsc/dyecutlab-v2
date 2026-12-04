@@ -46,6 +46,8 @@ export async function GET(
       totalCents: view.totalCents,
       /* the project's owner is the only one who can pay; the team only looks */
       canPay: view.project.owner_id === user.id,
+      /* the Accept quote step comes before the deposit */
+      acceptFirst: !view.next.due && view.next.why === "accept_first",
       next: view.next.due ? { due: view.next.due, amountCents: view.next.amountCents, resume: view.next.resume } : null,
       payments: view.payments.map((p) => ({
         id: p.id,

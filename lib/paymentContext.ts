@@ -25,6 +25,8 @@ export type PaymentContext = {
   quote: { id: string; version: number; sell_total: number } | null;
   totalCents: number | null;
   payments: PaymentRowView[];
+  /* true once the customer pressed Accept quote (true too while the database has no such column yet) */
+  quoteAccepted: boolean;
   next: NextPayment;
 };
 
@@ -56,12 +58,23 @@ export async function loadPaymentContext(supabase: SupabaseClient, projectNumber
   if (error) console.error("PAYMENTS LOAD ERROR:", error.code, error.message);
   const payments = (rows ?? []) as PaymentRowView[];
 
+  /* Read on its own: if the column does not exist yet (the migration is not applied) the Accept step is
+     skipped; any other failure counts as NOT accepted, so the deposit is never offered by mistake. */
+  const { data: acceptRow, error: acceptError } = await supabase
+    .from("projects")
+    .select("quote_accepted_at")
+    .eq("id", project.id)
+    .maybeSingle();
+  const quoteAccepted = acceptError ? acceptError.code === "42703" : Boolean(acceptRow?.quote_accepted_at);
+  if (acceptError && acceptError.code !== "42703") console.error("QUOTE ACCEPT LOAD ERROR:", acceptError.code, acceptError.message);
+
   const totalCents = quote ? toCents(quote.sell_total) : null;
   return {
     project,
     quote: quote ? { id: quote.id, version: quote.version, sell_total: Number(quote.sell_total) } : null,
     totalCents,
     payments,
-    next: nextPayment(project.status, totalCents, payments),
+    quoteAccepted,
+    next: nextPayment(project.status, totalCents, payments, quoteAccepted),
   };
 }

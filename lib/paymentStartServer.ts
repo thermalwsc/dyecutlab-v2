@@ -29,6 +29,7 @@ const WHY: Record<string, string> = {
   no_quote: "There is no quote to pay yet.",
   not_yet: "Nothing is due right now.",
   all_paid: "This project is fully paid. Thank you!",
+  accept_first: "Please accept the quote first, then pay the deposit.",
 };
 
 export async function startPayment(opts: {

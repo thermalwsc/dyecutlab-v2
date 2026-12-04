@@ -264,7 +264,7 @@ again. Never leave one in the live database.
   (click "Create pull request" twice: first opens the form, second submits). Merging deploys to the live site.
 - Until that merge, customers at the Proof stage still read the old "we sent it by text" wording.
 
-**Checks:** `npm test` 517 passing (506 committed plus 11 new from Thu), `npx tsc --noEmit` clean, `npx eslint`
+**Checks:** `npm test` 536 passing, `npx tsc --noEmit` clean, `npx eslint`
 5 old warnings (`app/app/page.tsx`, `app/project/[projectId]/page.tsx`).
 
 **Live test data to delete after week 10's full test order** (admin only: project page, Delete):
@@ -311,7 +311,17 @@ the cell as `baseline.sql` (the user's rule is that Claude never runs SQL on liv
 
 **Still to paste on live:** `supabase/migrations/20261203000000_bucket_size_limit.sql` (50 MB cap on the storage bucket).
 
-**Waiting on Gilbert** (a WhatsApp message with these was drafted; confirm whether it was sent and answered):
+**ANSWERED by Gilbert on Fri Dec 4, 2026** (Q1 to Q7; the numbered list below is the original question list, kept for reference). Invoice 009: he says he sent payment (confirm it arrived).
+- Margin **35% per product**. Partner factory: **Frank, TOP PACKING LTD, WeChat** (no email given).
+- Instant estimate: **yes, estimate only**, clearly marked (turn `ESTIMATES_IN_APP` on).
+- Customer presses **Accept quote first, then pays the 50% deposit** (Accept button to build).
+- QC photo **required** before the factory can mark shipped (make it a rule).
+- **We mark delivered ourselves**; factory also gives an **estimated delivery date** (to build).
+- Reorder: **after the beta**. Q8 ($1.00 refund) and any answers past Q7 were not seen: ask.
+- **BUILT on Dec 4 (uncommitted at the time of writing; Gilbert confirmed the $1.00 refund was done):** QC photo gate (`qcPhotoMissing` in `lib/productionUpdates.ts`, enforced in `app/factory/actions.ts`); `ESTIMATES_IN_APP=true` (the team still chooses which version to show); Accept quote (`lib/quoteAcceptance.ts`, `app/api/projects/[projectId]/accept-quote/route.ts`, `nextPayment(...quoteAccepted)` hides the deposit until accepted, Accept button in `PaymentCard.tsx`); estimated delivery date (`lib/deliveryDate.ts`, `app/factory/deliveryActions.ts`, a form on the factory project page, shown on the customer's ShippingCard). Delivered is still marked by DCL by hand. Tests: `gilbertRules`, `quoteAcceptance`, `deliveryDate` (536 passing). **Two things the user must paste into the live SQL Editor:** `supabase/migrations/20261204000000_accept_quote_and_delivery_date.sql` (then run `supabase/tests/accept_quote_checks.sql`, expected red REPORT with all PASS; it was never run, no Postgres here) and `supabase/data/20261204_margin_35_per_product.sql` (35% margin rows per product). **Ask Gilbert:** is 35% a share of the selling price (engine: cost/(1-0.35), 1.00 sells for 1.54) or 35% added on top (1.35)? Until the migration is applied the Accept step is skipped and the delivery date is not saved. Not built: WeChat notifications for the factory, Frank's email.
+- Old week 11 build list (now done except WeChat): per-product 35% margin rows, Accept quote step, QC photo gate, estimated delivery date, estimates on. Details in the memory note `gilbert-answers-dec4`.
+
+**Original question list** (sent Mon Nov 30):
 1. **Margin %** to add on top of factory prices (one number, or per product or quantity). **Blocks real quotes.**
 2. **Partner factory:** name, contact person, email, and email or WeChat for notifications. **Blocks real orders.**
 3. Show customers an instant estimate (clearly labelled) before the factory confirms? (`ESTIMATES_IN_APP`.)
@@ -353,7 +363,7 @@ page 13 are built. Gaps, most important first:
 cd /g/DYECUTLAB/.claude/worktrees/strange-heyrovsky-f0ac9b      # or the main folder, G:\DYECUTLAB
 git log --oneline -5 && git status --short && git branch --show-current
 git fetch origin && git log --oneline -3 origin/main
-npm test 2>&1 | grep -E "^# (tests|pass|fail)"                   # expect 517 pass, 0 fail
+npm test 2>&1 | grep -E "^# (tests|pass|fail)"                   # expect 536 pass, 0 fail
 npx tsc --noEmit; echo tsc=$?                                    # expect 0
 curl -s -o /dev/null -w "live shipping route: HTTP %{http_code}\n" https://www.dyecutlab.com/api/projects/DCL-00113/shipping   # 401 = new code is live
 # settings: NAMES and LENGTHS only, never values

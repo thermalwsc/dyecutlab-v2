@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatDeliveryDate } from "../../../lib/deliveryDate";
 
 /* =========================================================
    The customer's shipping card on their project page
@@ -24,13 +25,17 @@ function formatDate(value: string) {
 
 export default function ShippingCard({ projectId }: { projectId: string }) {
   const [shipments, setShipments] = useState<ShipmentView[] | null>(null);
+  const [estimated, setEstimated] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/projects/${encodeURIComponent(projectId)}/shipping`, { cache: "no-store" })
-      .then((response) => (response.ok ? (response.json() as Promise<{ shipments: ShipmentView[] }>) : null))
+      .then((response) => (response.ok ? (response.json() as Promise<{ shipments: ShipmentView[]; estimatedDelivery?: string | null }>) : null))
       .then((next) => {
-        if (!cancelled && next) setShipments(next.shipments);
+        if (!cancelled && next) {
+          setShipments(next.shipments);
+          setEstimated(formatDeliveryDate(next.estimatedDelivery));
+        }
       })
       .catch(() => {});
     return () => {
@@ -38,7 +43,20 @@ export default function ShippingCard({ projectId }: { projectId: string }) {
     };
   }, [projectId]);
 
-  if (!shipments || shipments.length === 0) return null;
+  if (!shipments) return null;
+  /* before anything has shipped, the card still tells the customer when the factory expects to deliver */
+  if (shipments.length === 0) {
+    if (!estimated) return null;
+    return (
+      <section className="mt-5 rounded-[20px] border-2 border-black bg-white p-5" aria-labelledby="shipping-heading">
+        <p id="shipping-heading" className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-zinc-500">
+          Delivery
+        </p>
+        <p className="mt-2 text-[18px] font-black leading-tight tracking-[-0.02em]">Estimated delivery: {estimated}</p>
+        <p className="mt-1 text-[13px] text-zinc-600">This is the factory&apos;s estimate. We will update it if it changes.</p>
+      </section>
+    );
+  }
   const [current, ...earlier] = shipments;
 
   return (
@@ -48,6 +66,7 @@ export default function ShippingCard({ projectId }: { projectId: string }) {
       </p>
       <p className="mt-2 text-[18px] font-black leading-tight tracking-[-0.02em]">On its way with {current.carrier}</p>
       <p className="mt-1 text-[13px] text-zinc-600">Sent {formatDate(current.createdAt)}</p>
+      {estimated && <p className="mt-1 text-[14px] font-bold text-zinc-800">Estimated delivery: {estimated}</p>}
 
       <div className="mt-3 rounded-2xl bg-zinc-50 p-4">
         <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-500">Tracking number</p>
