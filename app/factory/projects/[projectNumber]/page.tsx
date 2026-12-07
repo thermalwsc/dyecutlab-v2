@@ -22,14 +22,16 @@ import {
 } from "../../../../lib/factoryI18n";
 import { threadLabels } from "../../../../lib/factoryThread";
 import { productionStepLabel } from "../../../../lib/productionUpdates";
+import { deliveryDateOpen, formatDeliveryDate } from "../../../../lib/deliveryDate";
 import { SHIPPING_CARRIERS, carrierDisplay, latestShipment, shippingOpen, trackingLinkToShow } from "../../../../lib/shipping";
-import { proofStatusLabel } from "../../../../lib/proofs";
+import { proofStatusLabel, proofsOpen } from "../../../../lib/proofs";
 import { getPortalLang } from "../../../../lib/portalLang";
 import { projectStatusLabel } from "../../../admin/statuses";
 import { Banner, param, type SearchParams } from "../../../admin/ui";
 import { moveFactoryProject } from "../../actions";
 import { recordFactoryChange } from "../../changeActions";
 import { sendFactoryMessage } from "../../threadActions";
+import { setEstimatedDelivery } from "../../deliveryActions";
 import { recordShipment } from "../../shippingActions";
 import { correctFactoryTranslation } from "../../correctionActions";
 import { correctionLabels } from "../../../../lib/translationCorrection";
@@ -173,6 +175,18 @@ export default async function FactoryProjectPage({
     return carrier === "other" ? name?.trim() || CARRIER_ZH.other : (CARRIER_ZH[carrier] ?? carrier);
   };
   const productionOpenNow = project.status === "production" || project.status === "qc";
+  /* The estimated delivery day. Read on its own so the page still works before the migration is applied. */
+  const deliveryOpenNow = deliveryDateOpen(project.status);
+  const { data: deliveryRow, error: deliveryError } = await supabase
+    .from("projects")
+    .select("estimated_delivery")
+    .eq("id", project.id)
+    .maybeSingle();
+  if (deliveryError && deliveryError.code !== "42703") console.error("FACTORY DELIVERY DATE:", deliveryError.message);
+  const estimatedDelivery = formatDeliveryDate((deliveryRow as { estimated_delivery?: string | null } | null)?.estimated_delivery);
+  const deliveryCopy = zh
+    ? { heading: "预计送达日期", intro: "请填写预计送达客户的日期。可随时更新。", label: "预计送达日期", save: "保存日期", current: "当前：" }
+    : { heading: "Estimated delivery date", intro: "Give the day you expect the order to reach the customer. You can update it any time.", label: "Estimated delivery date", save: "Save the date", current: "Current: " };
   const proofLinks = await Promise.all(
     proofs.map(async (proof) => {
       const { data } = await supabase.storage.from("project-files").createSignedUrl(proof.file_path, SIGNED_URL_SECONDS, { download: proof.file_name });
@@ -202,7 +216,7 @@ export default async function FactoryProjectPage({
   const bannerCopy = {
     ...FACTORY_MESSAGES,
     ...(zh ? MESSAGES_ZH : {}),
-    ...(why ? { quote_invalid: why, change_invalid: why, thread_failed: why, correction_failed: why, proof_invalid: why, prod_invalid: why, ship_invalid: why } : {}),
+    ...(why ? { quote_invalid: why, change_invalid: why, thread_failed: why, correction_failed: why, proof_invalid: why, prod_invalid: why, ship_invalid: why, delivery_invalid: why } : {}),
   };
   const usd = (value: unknown) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(Number(value));
   const date = (value: string) => formatDate(value, lang);
@@ -332,12 +346,12 @@ export default async function FactoryProjectPage({
         </section>
       )}
 
-      {(project.status === "proof" || proofs.length > 0) && (
+      {(proofsOpen(project.status) || proofs.length > 0) && (
         <section aria-labelledby="proof-heading" className="mt-6 rounded-[28px] border-2 border-black bg-white p-5 sm:p-7">
           <h2 id="proof-heading" className="text-[22px] font-black tracking-[-0.04em]">
             {t.proofHeading}
           </h2>
-          {project.status === "proof" ? (
+          {proofsOpen(project.status) ? (
             <>
               <p className="mt-1 text-[14px] text-zinc-700">{t.proofIntro}</p>
               <ProofForm
@@ -439,6 +453,31 @@ export default async function FactoryProjectPage({
           ) : (
             <p className="mt-5 text-[14px] text-zinc-600">{t.prodNone}</p>
           )}
+        </section>
+      )}
+
+      {deliveryOpenNow && (
+        <section aria-labelledby="delivery-heading" className="mt-6 rounded-[28px] border-2 border-black bg-white p-5 sm:p-7">
+          <h2 id="delivery-heading" className="text-[22px] font-black tracking-[-0.04em]">
+            {deliveryCopy.heading}
+          </h2>
+          <p className="mt-1 text-[14px] text-zinc-700">{deliveryCopy.intro}</p>
+          {estimatedDelivery && (
+            <p className="mt-3 text-[15px] font-extrabold">
+              {deliveryCopy.current}
+              {estimatedDelivery}
+            </p>
+          )}
+          <form action={setEstimatedDelivery} className="mt-4 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="project_number" value={project.project_number} />
+            <label className="block text-[12px] font-bold uppercase tracking-[0.1em] text-zinc-600">
+              {deliveryCopy.label}
+              <input type="date" name="estimated_delivery" required className="mt-1.5 block h-12 rounded-xl border-2 border-zinc-300 bg-white px-3 text-[15px] font-semibold text-zinc-900 outline-none transition focus:border-black" />
+            </label>
+            <button type="submit" className="min-h-[48px] rounded-full border-[3px] border-black bg-[var(--dcl-lime)] px-5 text-[14px] font-extrabold transition active:scale-[0.98]">
+              {deliveryCopy.save}
+            </button>
+          </form>
         </section>
       )}
 

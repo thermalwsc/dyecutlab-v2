@@ -27,7 +27,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {process.env.APP_ENV === "test" && (
+          <div style={{ background: "#b45309", color: "#fff", textAlign: "center", fontSize: 12, padding: "4px 8px" }}>
+            TEST SITE: test database, no real emails, texts or payments.
+          </div>
+        )}
+        {children}
+      </body>
     </html>
   );
 }

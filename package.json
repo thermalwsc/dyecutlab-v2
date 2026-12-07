@@ -7,6 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "dev:test": "node scripts/env-run.mjs next dev -p 3001",
+    "seed:test": "node scripts/seed-test-database.mjs",
+    "db:build": "node scripts/build-test-database-sql.mjs",
     "test": "node --test \"tests/*.test.ts\""
   },
   "dependencies": {

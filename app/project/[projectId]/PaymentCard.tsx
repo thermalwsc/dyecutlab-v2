@@ -27,6 +27,8 @@ type PaymentView = {
 type Loaded = {
   enabled: boolean;
   canPay?: boolean;
+  acceptFirst?: boolean;
+  totalCents?: number | null;
   next?: { due: "deposit" | "balance"; amountCents: number; resume: boolean } | null;
   payments?: PaymentView[];
 };
@@ -47,6 +49,7 @@ export default function PaymentCard({ projectId }: { projectId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [checks, setChecks] = useState(0);
+  const [accepting, setAccepting] = useState(false);
 
   /* `round` counts how many times we have asked: the first load is round 0, and each check after
      coming back from Square adds one */
@@ -72,6 +75,27 @@ export default function PaymentCard({ projectId }: { projectId: string }) {
     const timer = setTimeout(() => setChecks((n) => n + 1), CHECK_EVERY_MS);
     return () => clearTimeout(timer);
   }, [confirming, checks]);
+
+  /* Gilbert, Dec 4: Accept quote first, then the deposit. The server flips the step; we just reload. */
+  async function acceptQuote() {
+    if (accepting) return;
+    setAccepting(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/accept-quote`, { method: "POST" });
+      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) {
+        setError(body?.error || "The quote could not be accepted. Please try again.");
+        setAccepting(false);
+        return;
+      }
+      setAccepting(false);
+      setChecks((n) => n + 1);
+    } catch {
+      setError("The quote could not be accepted. Please try again.");
+      setAccepting(false);
+    }
+  }
 
   async function pay() {
     if (!data?.next || busy) return;
@@ -101,7 +125,7 @@ export default function PaymentCard({ projectId }: { projectId: string }) {
   /* the newest payment of the kind that is due now, when it failed or was cancelled (and no new one waits) */
   const newestDue = data.next ? [...payments].reverse().find((p) => p.kind === data.next?.due) : undefined;
   const failedBefore = newestDue && (newestDue.status === "failed" || newestDue.status === "canceled") ? newestDue : null;
-  if (!data.next && payments.length === 0 && !returning) return null;
+  if (!data.next && !data.acceptFirst && payments.length === 0 && !returning) return null;
 
   return (
     <section className="mt-5 rounded-[20px] border-2 border-black bg-white p-5" aria-labelledby="payment-heading">
@@ -125,6 +149,28 @@ export default function PaymentCard({ projectId }: { projectId: string }) {
             ? "Your last payment was cancelled, so nothing was charged. You can try again below."
             : "Your last payment did not go through, so nothing was charged. You can try again below."}
         </p>
+      )}
+
+      {data.acceptFirst && data.canPay && !confirming && (
+        <div className="mt-3">
+          {typeof data.totalCents === "number" && <p className="text-[28px] font-black leading-tight tracking-[-0.03em]">{formatCents(data.totalCents)}</p>}
+          <p className="mt-1 text-[14px] font-semibold text-zinc-700">
+            Your quote is ready. Accept it to go ahead, then pay the 50% deposit ({typeof data.totalCents === "number" ? formatCents(Math.floor((data.totalCents + 1) / 2)) : "half"}) to start.
+          </p>
+          <button
+            type="button"
+            onClick={acceptQuote}
+            disabled={accepting}
+            className="mt-4 min-h-[48px] rounded-full border-[3px] border-black bg-[var(--dcl-lime,#c2f23a)] px-6 text-[14px] font-extrabold transition active:scale-[0.98] disabled:opacity-60"
+          >
+            {accepting ? "Saving…" : "Accept quote"}
+          </button>
+          {error && (
+            <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-[13px] font-semibold text-red-800">
+              {error}
+            </p>
+          )}
+        </div>
       )}
 
       {data.next && data.canPay && !confirming && (

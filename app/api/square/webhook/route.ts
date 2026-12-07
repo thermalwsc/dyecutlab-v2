@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportError } from "../../../../lib/errorReport";
 import { notifyPaymentPaid } from "../../../../lib/paymentAlerts";
 import { handleSquareNotification, type AppliedResult } from "../../../../lib/squareNotify";
 import { getServiceRoleSupabase, isServiceRoleConfigured } from "../../../../lib/supabase/admin";
@@ -55,6 +56,11 @@ export async function POST(request: NextRequest) {
 
   /* receipts and the team alert go out once, when this call is the one that marked it paid */
   if (answer.paid) await notifyPaymentPaid(answer.paid);
+
+  /* a payment that could not be recorded is the one failure the team must hear about */
+  if (answer.status >= 500) {
+    await reportError({ message: "A Square payment notification could not be recorded.", label: "Square notification", path: "/api/square/webhook", method: "POST", routeType: "route" });
+  }
 
   return NextResponse.json(answer.body, { status: answer.status });
 }

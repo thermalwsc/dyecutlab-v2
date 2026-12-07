@@ -39,6 +39,14 @@ export function productionOpen(status: string | null | undefined): boolean {
   return (PRODUCTION_OPEN_STATUSES as readonly string[]).includes((status || "").toLowerCase());
 }
 
+/* Gilbert, Dec 4: the factory must upload a quality-check photo before it can mark an order as shipped.
+   True when "Mark as shipped" must be refused because no quality-check update with a photo exists yet.
+   The database already makes every quality-check update carry a photo, so one such row is enough. */
+export function qcPhotoMissing(moveTo: string, updates: { step: string; photo_path?: string | null }[]): boolean {
+  if (moveTo !== "shipping") return false;
+  return !updates.some((u) => u.step === "qc" && !!(u.photo_path || "").trim());
+}
+
 /* A plain sentence when the chosen photo cannot be used, or null when it can. */
 export function productionPhotoError(file: { name?: string | null; type?: string | null; size?: number | null }): string | null {
   const name = (file.name ?? "").trim();

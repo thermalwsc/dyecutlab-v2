@@ -6,6 +6,7 @@ import { requireRole } from "../../lib/auth/guard";
 import { sendStaffFactoryUpdateEmail } from "../../lib/brevo";
 import { notifyCustomerOfStageChange } from "../../lib/customerAlerts";
 import { factoryMoveFor } from "../../lib/factoryWork";
+import { qcPhotoMissing } from "../../lib/productionUpdates";
 import { shippingBlocked, type PaymentRow } from "../../lib/payments";
 import { sendStaffFactoryUpdateSms } from "../../lib/sendblue";
 import { paymentsEnabled } from "../../lib/squareClient";
@@ -61,6 +62,22 @@ export async function moveFactoryProject(formData: FormData) {
   if (!move || String(formData.get("from") ?? "") !== project.status) back(path, { error: "stale" });
 
   if (!isServiceRoleConfigured()) back(path, { error: "no_service_key" });
+
+  /* Quality-check gate: a quality-check photo must be on file first. Read with the factory's own session
+     (it can see its own production updates). If the read fails, refuse rather than ship without the photo. */
+  if (move.to === "shipping") {
+    const { data: qcRows, error: qcError } = await supabase
+      .from("production_updates")
+      .select("step, photo_path")
+      .eq("project_id", project.id)
+      .eq("step", "qc")
+      .limit(1);
+    if (qcError) {
+      console.error("FACTORY QC GATE ERROR:", qcError.code, qcError.message);
+      back(path, { error: "save_failed" });
+    }
+    if (qcPhotoMissing(move.to, qcRows ?? [])) back(path, { error: "qc_photo_missing" });
+  }
 
   /* Shipping gate: the customer's second 50% must be paid first. Read with the service key because a
      factory account cannot see payments. If the read fails, refuse rather than ship unpaid. */

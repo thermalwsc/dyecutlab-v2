@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "../../lib/auth/guard";
 import { notifyProofSent } from "../../lib/progressAlerts";
-import { parseProofRecord, proofDatabaseMessage, storedProofError } from "../../lib/proofs";
+import { parseProofRecord, proofDatabaseMessage, proofsOpen, storedProofError } from "../../lib/proofs";
 import { createRateLimiter } from "../../lib/rateLimit";
 import { getServiceRoleSupabase, isServiceRoleConfigured } from "../../lib/supabase/admin";
 import { getServerSupabase } from "../../lib/supabase/server";
@@ -64,7 +64,7 @@ export async function recordFactoryProof(formData: FormData) {
   if (!parsed.ok) back(path, { error: "proof_invalid", why: parsed.message });
   const record = parsed.value;
 
-  if (project.status !== "proof") {
+  if (!proofsOpen(project.status)) {
     await removeStored(record.file_path);
     back(path, { error: "proof_stage" });
   }

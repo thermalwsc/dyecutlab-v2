@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { loadPaymentContext } from "../../../../../lib/paymentContext";
+import { reportCaught } from "../../../../../lib/errorReport";
 import { startPayment } from "../../../../../lib/paymentStartServer";
 import { createRateLimiter } from "../../../../../lib/rateLimit";
 import { paymentsEnabled } from "../../../../../lib/squareClient";
@@ -45,6 +46,8 @@ export async function GET(
       totalCents: view.totalCents,
       /* the project's owner is the only one who can pay; the team only looks */
       canPay: view.project.owner_id === user.id,
+      /* the Accept quote step comes before the deposit */
+      acceptFirst: !view.next.due && view.next.why === "accept_first",
       next: view.next.due ? { due: view.next.due, amountCents: view.next.amountCents, resume: view.next.resume } : null,
       payments: view.payments.map((p) => ({
         id: p.id,
@@ -91,6 +94,7 @@ export async function POST(
     return NextResponse.json({ success: true, url: result.url, resumed: result.resumed });
   } catch (error) {
     console.error("START PAYMENT ROUTE ERROR:", error);
+    await reportCaught("Starting a payment", error, "/api/projects/:project/payments", "POST");
     return NextResponse.json({ error: "The payment could not be started. Please try again." }, { status: 500 });
   }
 }

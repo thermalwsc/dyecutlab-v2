@@ -85,12 +85,19 @@ const live = (payments: PaymentRow[], kind: PaymentKind) =>
 
 export type NextPayment =
   | { due: PaymentKind; amountCents: number; resume: boolean }
-  | { due: null; why: "no_quote" | "not_yet" | "all_paid" };
+  | { due: null; why: "no_quote" | "not_yet" | "all_paid" | "accept_first" };
 
 /* What the customer should be asked to pay now, given the project's stage and what exists already.
    `resume` is true when a link for it was already made and is still waiting (the customer returns to it
    instead of a second charge being created). */
-export function nextPayment(projectStatus: string | null | undefined, totalCents: number | null, payments: PaymentRow[]): NextPayment {
+export function nextPayment(
+  projectStatus: string | null | undefined,
+  totalCents: number | null,
+  payments: PaymentRow[],
+  /* Gilbert, Dec 4: the customer presses Accept quote before the deposit is offered. Defaults to true so a
+     caller that does not know about acceptance behaves as before. */
+  quoteAccepted = true
+): NextPayment {
   if (totalCents === null) return { due: null, why: "no_quote" };
   const stage = (projectStatus || "").toLowerCase();
   const deposit = live(payments, "deposit");
@@ -98,6 +105,7 @@ export function nextPayment(projectStatus: string | null | undefined, totalCents
 
   if (!deposit || deposit.status === "pending") {
     if (!(DEPOSIT_OPEN_STATUSES as readonly string[]).includes(stage)) return { due: null, why: "not_yet" };
+    if (!deposit && !quoteAccepted) return { due: null, why: "accept_first" };
     return { due: "deposit", amountCents: amountFor("deposit", totalCents), resume: Boolean(deposit) };
   }
   if (balance?.status === "paid") return { due: null, why: "all_paid" };

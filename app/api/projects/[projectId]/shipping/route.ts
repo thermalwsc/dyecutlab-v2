@@ -47,7 +47,13 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ pr
       createdAt: row.created_at as string,
     }));
 
-    return NextResponse.json({ success: true, shipments });
+    /* Gilbert, Dec 4: the factory's estimated delivery day. Read on its own so this route still works
+       before the migration that adds the column is applied. */
+    const { data: dateRow, error: dateError } = await supabase.from("projects").select("estimated_delivery").eq("id", project.id).maybeSingle();
+    if (dateError && dateError.code !== "42703") console.error("SHIPPING DELIVERY DATE ERROR:", dateError.code, dateError.message);
+    const estimatedDelivery = (dateRow as { estimated_delivery?: string | null } | null)?.estimated_delivery ?? null;
+
+    return NextResponse.json({ success: true, shipments, estimatedDelivery });
   } catch (error) {
     console.error("PROJECT SHIPPING ROUTE ERROR:", error);
     return NextResponse.json({ error: "Shipping details could not be loaded." }, { status: 500 });

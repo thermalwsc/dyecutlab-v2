@@ -71,10 +71,13 @@ export function isPathAllowedForRole(role: AppRole, path: string): boolean {
   return path.startsWith(`${home}/`) || path.startsWith(`${home}?`);
 }
 
-/* Only our own pages: "/account", "/app?x=1" — never "//evil.com". */
+/* Only our own pages: "/account", "/app?x=1" — never "//evil.com". Browsers delete tabs and line breaks
+   from an address before using it, so "/" + tab + "/evil.com" would become "//evil.com". Any control
+   character or backslash anywhere in the value is therefore refused, not only at the start. */
 export function safeInternalPath(value: string | null | undefined): string | null {
   if (!value) return null;
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return null;
+  if (/[\u0000-\u001f\u007f\\]/.test(value)) return null;
+  if (!value.startsWith("/") || value.startsWith("//")) return null;
   return value;
 }
 
