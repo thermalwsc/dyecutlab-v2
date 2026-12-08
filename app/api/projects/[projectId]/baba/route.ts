@@ -688,7 +688,7 @@ Must be a positive integer.
 
 flavor_count:
 Number of designs or flavors (product variants). Customers may say flavors, designs, variants, versions, strains or SKUs; they all mean this field. Call it "designs or flavors" when you talk to the customer.
-Must be a positive integer.
+Must be a whole number from 1 to 3. The most designs an order can have is 3; if the customer asks for more, say politely that the maximum is 3 and ask them to choose up to 3.
 
 pouch_size:
 Dimensions of the pouch.
