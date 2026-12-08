@@ -25,7 +25,7 @@ export type ChatEditableField = (typeof CHAT_EDITABLE_FIELDS)[number];
 /* Sensible ceilings. 1 unit = 128 finished pieces, so 100,000 units is 12.8
    million pieces, far beyond a real order and well inside the database's range. */
 export const MAX_UNITS = 100_000;
-export const MAX_FLAVORS = 50;
+export const MAX_FLAVORS = 3;
 export const MAX_TEXT_LENGTH = 120;
 
 const WHOLE_NUMBER_FIELDS: Record<string, number> = {

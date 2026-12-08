@@ -1389,7 +1389,7 @@ function Conversation({
 
         {!thinking && step === "ai" && questionKind === "flavors" && (
           <div className="ml-12 mt-4 flex flex-wrap gap-2">
-            {[1, 2, 3, 4, 5, 6, 8].map((count) => (
+            {[1, 2, 3].map((count) => (
               <button
                 key={count}
                 disabled={saving}

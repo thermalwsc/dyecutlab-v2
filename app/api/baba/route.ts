@@ -122,6 +122,9 @@ flavorCount.
 
 "3 designs" means flavorCount = 3. "one design" means flavorCount = 1.
 
+The most designs an order can have is 3. If the customer asks for more,
+say politely that the maximum is 3 designs and ask them to choose up to 3.
+
 When you ask about it, write "How many different designs or flavors?"
 (you may add the product, for example "for the boxes"). Never use
 "flavors" alone for a box, sticker or non-food product.

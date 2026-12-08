@@ -24,6 +24,15 @@ test("bad numbers are dropped and reported, not fatal", () => {
   }
 });
 
+test("Gilbert's rule: at most 3 designs, in the ceiling and in the chat buttons", async () => {
+  assert.equal(MAX_FLAVORS, 3);
+  assert.deepEqual(cleanChatUpdates(["flavor_count"], { flavor_count: 4 }).rejected, ["flavor_count"]);
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../app/app/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /\[1, 2, 3\]\.map\(\(count\)/);
+  assert.doesNotMatch(page, /\[1, 2, 3, 4/);
+});
+
 test("the ceilings are inclusive", () => {
   assert.deepEqual(cleanChatUpdates(["units"], { units: MAX_UNITS }).updates, { units: MAX_UNITS });
   assert.deepEqual(cleanChatUpdates(["flavor_count"], { flavor_count: MAX_FLAVORS }).updates, { flavor_count: MAX_FLAVORS });
