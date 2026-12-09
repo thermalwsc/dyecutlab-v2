@@ -46,6 +46,7 @@ const TABS = [
   { href: "/admin/projects", label: "Projects" },
   { href: "/admin/factories", label: "Factories" },
   { href: "/admin/pricing", label: "Pricing" },
+  { href: "/admin/beta", label: "Beta" },
 ];
 
 export function AdminTabs({ active, isAdmin }: { active: string; isAdmin: boolean }) {

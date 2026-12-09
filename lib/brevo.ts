@@ -24,6 +24,7 @@ import { buildStageEmail } from "./stageEmail";
 import { renderEmail } from "./emailLayout";
 import { CONTACT } from "./contact";
 import { type FactoryQuoteAlertInput, buildFactoryQuoteAlert } from "./factoryQuoteAlert";
+import { type FactoryAlertInput, buildFactoryAlert } from "./factoryAlert";
 import { type PaymentReceiptInput, type StaffPaymentAlertInput, buildPaymentReceipt, buildStaffPaymentAlert } from "./paymentEmail";
 import { type CustomerMail, type ProofAnsweredInput, buildProofAnsweredAlert } from "./progressEmail";
 
@@ -543,6 +544,46 @@ export async function sendStaffFactoryQuoteEmail(input: FactoryQuoteAlertInput &
     return { status: "sent" };
   } catch (error) {
     console.error("BREVO FACTORY QUOTE EMAIL ERROR:", error);
+    return { status: "failed", detail: errorMessage(error) };
+  }
+}
+
+/* Email to the FACTORY when there is new work for it (a quote to give, a proof to make, an order to ship).
+   The words come from lib/factoryAlert.ts; nothing here blocks or undoes the change if it fails. */
+export async function sendFactoryWorkEmail(input: FactoryAlertInput & { to: string }): Promise<ChannelResult> {
+  const { apiKey, senderEmail, senderName } = getEmailConfig();
+
+  if (!apiKey) {
+    return { status: "skipped", detail: "BREVO_API_KEY is not configured." };
+  }
+
+  if (!senderEmail) {
+    return { status: "skipped", detail: "BREVO_SENDER_EMAIL is not configured." };
+  }
+
+  const alert = buildFactoryAlert(input);
+  const { html, text } = renderEmail({
+    eyebrow: alert.eyebrow,
+    headline: alert.headline,
+    intro: alert.detail,
+    rows: alert.rows,
+    cta: alert.cta,
+    footer: alert.footer,
+  });
+
+  try {
+    await brevoPost("/smtp/email", apiKey, {
+      sender: { name: senderName, email: senderEmail },
+      to: [{ email: input.to }],
+      subject: alert.subject,
+      htmlContent: html,
+      textContent: text,
+      tags: ["factory_work"],
+    });
+
+    return { status: "sent" };
+  } catch (error) {
+    console.error("BREVO FACTORY WORK EMAIL ERROR:", error);
     return { status: "failed", detail: errorMessage(error) };
   }
 }

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { sendCustomerPaymentEmail, sendStaffPaymentEmail } from "./brevo";
+import { notifyFactoryOfWork } from "./factoryAlerts";
 import { isEmailablePayment } from "./paymentEmail";
 import { getServiceRoleSupabase, isServiceRoleConfigured } from "./supabase/admin";
 
@@ -64,6 +65,13 @@ export async function notifyPaymentPaid(input: { paymentId: string; movedToProof
       projectUrl: `${siteUrl}/admin/projects/${payment.project_id}`,
     });
     if (staff.status === "failed") console.error("STAFF PAYMENT EMAIL NOT SENT:", { project: projectNumber, staff });
+
+    /* The factory's turn: a paid deposit means make the proof, a paid balance means the order can ship. */
+    if (payment.kind === "deposit" && input.movedToProof) {
+      await notifyFactoryOfWork({ projectId: payment.project_id as string, kind: "proof" });
+    } else if (payment.kind === "balance") {
+      await notifyFactoryOfWork({ projectId: payment.project_id as string, kind: "ship" });
+    }
   } catch (error) {
     console.error("PAYMENT ALERT ERROR:", error);
   }

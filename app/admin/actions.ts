@@ -8,6 +8,7 @@ import { getServiceRoleSupabase, isServiceRoleConfigured } from "../../lib/supab
 import { getServerSupabase } from "../../lib/supabase/server";
 import { PROJECT_STATUSES, QUOTE_STATUSES } from "./statuses";
 import { notifyCustomerOfStageChange } from "../../lib/customerAlerts";
+import { notifyFactoryOfStageChange } from "../../lib/factoryAlerts";
 
 /* =========================================================
    Team workspace (/admin) server actions
@@ -221,6 +222,7 @@ export async function updateProject(formData: FormData) {
 
   if (status && before && status !== before.status) {
     await notifyCustomerOfStageChange({ projectId: id, fromStatus: before.status, toStatus: status });
+    await notifyFactoryOfStageChange({ projectId: id, fromStatus: before.status, toStatus: status });
   }
   back(path, { ok: "saved" });
 }

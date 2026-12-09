@@ -9,6 +9,32 @@ site (section 12). It contains **no keys, tokens or passwords**: settings are li
 
 ---
 
+## 0. Update Wed Dec 9, 2026 (week 11): read this before sections 9 to 11, which describe Dec 2
+
+- **Live:** pull requests #1, #2 (Gilbert's Dec 4 answers: Accept quote, QC photo gate, estimated delivery date,
+  estimates on) and #3 (designs capped at 3) are merged. Vercel deployed `b25fa34` to production. The 50 MB bucket
+  cap, the accept-quote migration and the 35% margin data (four rows, 0.3500) are applied on the live database.
+- **Gilbert's rules:** margin 35% per product (a share of the selling price); Accept quote before the deposit;
+  QC photo before shipping; DYE CUT LAB marks orders delivered; reorder after the beta; **at most 3 designs**
+  (`MAX_FLAVORS = 3` in `lib/chatUpdates.ts`, chat buttons 1 to 3, both DICI prompts say so).
+- **Accounts:** Gilbert's email is an admin (he reviews orders at `/admin`). **Frank (TOP PACKING LTD)** is the
+  partner factory: invited as a Factory account (his email is on his quote template; not repeated here) and he
+  has signed in. He prefers WeChat; WeChat alerts are NOT built. Ask him his language and alert preference.
+  The invite email is English; the factory portal has an English/Chinese switch.
+- **Built Dec 9 (uncommitted until the user says commit):** factory email alerts (`lib/factoryAlert.ts`,
+  `lib/factoryAlerts.ts`, `sendFactoryWorkEmail` in `lib/brevo.ts`): quote needed when the team moves a project to
+  factory review, proof needed when the deposit is paid, ship allowed when the balance is paid; sent only to the
+  assigned active factory's contact email; never from the factory's own moves; never blocks the change.
+  Beta numbers page `/admin/beta` (`lib/betaStats.ts`: median hours to estimate, quote turnaround, quote to
+  payment, team actions per order, from `project_activity`). 546 tests pass, tsc clean, 5 old lint warnings.
+- **Still open:** full test order on live (checklist section E, user signs in and types the card), delete test
+  projects DCL-00113 and DCL-00116 and their Storage folders, week 10 invoice payment (INV-2026-010) to confirm,
+  Frank's language and alert preference, the factory contact email must be saved on his `factories` row for
+  alerts to reach him, week 11 paperwork on Fri Dec 11 (task log Days 54 to 58, invoice INV-2026-011 dated Dec 14,
+  week 12 outline), test database second Supabase project (postponed).
+
+---
+
 ## 1. First message to paste into a new Claude
 
 > You are continuing work on the DYE CUT LAB website in `G:\DYECUTLAB` (Next.js 16, Supabase, Tailwind v4).
