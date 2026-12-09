@@ -61,5 +61,17 @@ export function buildFactoryAlert(input: FactoryAlertInput) {
     detail: words.detail,
     cta: { label: words.cta, url: input.projectUrl },
     footer: "You get this because you are the factory on this project at DYE CUT LAB.",
+    wechat: buildWechatLine(input),
   };
+}
+
+/* One short plain line the team can paste straight into WeChat (no markup, one link). */
+export function buildWechatLine(input: Pick<FactoryAlertInput, "kind" | "projectNumber" | "title" | "projectUrl">) {
+  const what: Record<FactoryAlertKind, string> = {
+    quote: "please send your quote",
+    proof: "deposit paid, please make the proof",
+    ship: "balance paid, ready to ship",
+  };
+  const name = [input.projectNumber, oneLine(input.title, 60)].filter(Boolean).join(" ");
+  return `${name}: ${what[input.kind]}. ${input.projectUrl}`;
 }

@@ -588,6 +588,48 @@ export async function sendFactoryWorkEmail(input: FactoryAlertInput & { to: stri
   }
 }
 
+/* Copy of a factory alert for the TEAM, with the one-line message to paste into WeChat for the factory
+   (Frank prefers WeChat). Nothing here blocks or undoes the change if it fails. */
+export async function sendStaffFactoryForwardEmail(input: FactoryAlertInput & { factoryName: string }): Promise<ChannelResult> {
+  const { apiKey, senderEmail, senderName } = getEmailConfig();
+  const { email: staffEmail } = getStaffDestinations();
+
+  if (!apiKey) {
+    return { status: "skipped", detail: "BREVO_API_KEY is not configured." };
+  }
+
+  if (!senderEmail) {
+    return { status: "skipped", detail: "BREVO_SENDER_EMAIL is not configured." };
+  }
+
+  const alert = buildFactoryAlert(input);
+  const { html, text } = renderEmail({
+    eyebrow: `Hi ${CONTACT.personName} — send to ${input.factoryName}`,
+    headline: alert.headline,
+    intro: "The factory was emailed too. If they prefer WeChat, copy this line and paste it to them:",
+    quote: { label: "Paste into WeChat", text: alert.wechat },
+    rows: alert.rows,
+    cta: { label: "Open it in the team workspace", url: input.projectUrl },
+    footer: "Only the line above needs to be sent.",
+  });
+
+  try {
+    await brevoPost("/smtp/email", apiKey, {
+      sender: { name: senderName, email: senderEmail },
+      to: [{ email: staffEmail }],
+      subject: `WeChat for ${input.factoryName}: ${alert.subject}`,
+      htmlContent: html,
+      textContent: text,
+      tags: ["factory_work_forward"],
+    });
+
+    return { status: "sent" };
+  } catch (error) {
+    console.error("BREVO FACTORY FORWARD EMAIL ERROR:", error);
+    return { status: "failed", detail: errorMessage(error) };
+  }
+}
+
 /* Customer receipt when a payment is received. It is about their own order, so it needs no marketing
    consent. The words come from lib/paymentEmail.ts; nothing here undoes the payment if it fails. */
 export async function sendCustomerPaymentEmail(input: PaymentReceiptInput & { to: string }): Promise<ChannelResult> {
