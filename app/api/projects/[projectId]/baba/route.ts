@@ -5,6 +5,7 @@ import { CHAT_EDITABLE_FIELDS, cleanChatUpdates, rejectedNote } from "../../../.
 import { pickChatProject, projectForModel } from "../../../../../lib/chatProject";
 import { HISTORY_MAX_MESSAGES, buildHistory } from "../../../../../lib/chatHistory";
 import { calculateProduction, productionRuleText } from "../../../../../lib/production";
+import { priceRuleText } from "../../../../../lib/priceRule";
 import { MAX_CHAT_CHARS, checkUsage } from "../../../../../lib/usageLimits";
 import OpenAI from "openai";
 
@@ -753,6 +754,10 @@ PRODUCTION QUANTITY RULE:
 ${productionRuleText()}
 
 You may tell the customer how many pieces an order would come to, using this rule exactly, for example when they ask "how many pieces if I order 10 units?". Say it is the production quantity, and that you can update the project if they want. Do not do any other quantity maths.
+
+PRICE RULE:
+
+${priceRuleText()}
 
 QUESTION-ONLY MESSAGES:
 

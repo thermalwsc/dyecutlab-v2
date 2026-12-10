@@ -4,6 +4,7 @@ import { forbidden, getRouteSupabase, unauthorized } from "../../../lib/supabase
 import { GENERIC_CHAT_ERROR } from "../../../lib/chatProject";
 import { parseClientHistory } from "../../../lib/chatHistory";
 import { productionRuleText } from "../../../lib/production";
+import { priceRuleText } from "../../../lib/priceRule";
 import { MAX_CHAT_CHARS, checkUsage } from "../../../lib/usageLimits";
 
 const openai = new OpenAI({
@@ -60,6 +61,10 @@ DO NOT put a production quantity in "extracted". You only extract the
 number of units and the number of designs or flavors the customer actually requested.
 You may tell the customer how many pieces an order comes to, using the
 rule above.
+
+2. Price rule:
+
+${priceRuleText()}
 
 1b. A BARE COUNT IS NOT YET A NUMBER OF UNITS.
 
