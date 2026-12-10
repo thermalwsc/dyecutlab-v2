@@ -1,6 +1,6 @@
 import "server-only";
 
-import { sendFactoryWorkEmail } from "./brevo";
+import { sendFactoryWorkEmail, sendStaffFactoryForwardEmail } from "./brevo";
 import { type FactoryAlertKind, factoryAlertKind } from "./factoryAlert";
 import { getServiceRoleSupabase, isServiceRoleConfigured } from "./supabase/admin";
 
@@ -13,7 +13,7 @@ import { getServiceRoleSupabase, isServiceRoleConfigured } from "./supabase/admi
 
    It never throws and never blocks the change: if anything is missing or the email fails, it is logged
    and the change stands. It emails only the factory assigned to the project, only when that factory is
-   active and has a contact email on file. */
+   active and has a contact email on file; the team always gets a copy with a line to paste into WeChat. */
 
 export async function notifyFactoryOfWork(input: { projectId: string; kind: FactoryAlertKind }) {
   try {
@@ -29,23 +29,29 @@ export async function notifyFactoryOfWork(input: { projectId: string; kind: Fact
 
     const { data: factory } = await admin
       .from("factories")
-      .select("contact_name, contact_email, active")
+      .select("name, contact_name, contact_email, active")
       .eq("id", project.factory_id)
       .maybeSingle();
-    if (!factory?.contact_email || factory.active === false) return;
+    if (!factory || factory.active === false) return;
 
     const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://dyecutlab.com").replace(/\/$/, "");
     const projectNumber = project.project_number as string;
-
-    const result = await sendFactoryWorkEmail({
-      to: factory.contact_email as string,
+    const alert = {
       kind: input.kind,
       projectNumber,
       title: project.title as string | null,
       contactName: factory.contact_name as string | null,
       projectUrl: `${siteUrl}/factory/projects/${encodeURIComponent(projectNumber)}`,
-    });
-    if (result.status === "failed") console.error("FACTORY WORK EMAIL NOT SENT:", { project: projectNumber, result });
+    };
+
+    if (factory.contact_email) {
+      const result = await sendFactoryWorkEmail({ ...alert, to: factory.contact_email as string });
+      if (result.status === "failed") console.error("FACTORY WORK EMAIL NOT SENT:", { project: projectNumber, result });
+    }
+
+    /* The team also gets the one line to paste into WeChat, because the factory prefers WeChat. */
+    const copy = await sendStaffFactoryForwardEmail({ ...alert, factoryName: (factory.name as string) || "the factory" });
+    if (copy.status === "failed") console.error("FACTORY FORWARD EMAIL NOT SENT:", { project: projectNumber, copy });
   } catch (error) {
     console.error("FACTORY WORK EMAIL ERROR:", error);
   }
