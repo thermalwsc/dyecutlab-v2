@@ -2,7 +2,7 @@
 
 Custom packaging made simple. A customer describes an idea, DCL turns it into a factory-ready specification, a verified quote, payment, proof, production and delivery. This file is the engineering view of the 12-week plan the client sees (`F:\DYECUTLAB-Work\12-Week-Plan\index.html`). The task log is `F:\DYECUTLAB-Work\TaskLogHTML\index.html`.
 
-Last updated: Fri, Dec 4, 2026 (end of week 10). Weeks 8 to 10 are written in below; the day-by-day detail is in `PROGRESS-HANDOFF.md`.
+Last updated: Mon, Dec 14, 2026 (start of week 12, the final week). Weeks 8 to 11 are written in below; the day-by-day detail is in `PROGRESS-HANDOFF.md`.
 
 ---
 
@@ -81,18 +81,18 @@ Weeks are 25 h each, 300 h in total. Percentages are the share of a task that is
 |---|---|---|
 | 1 | Authentication and accounts | Done |
 | 2 | Security and data foundation (including the three dashboards, moved up) | Done |
-| 3 | Project lifecycle and DICI chat fixes | In progress (about 96%) |
-| 4 | Customer workspace | In progress (about 72%) |
+| 3 | Project lifecycle and DICI chat fixes | Done |
+| 4 | Customer workspace | Done (invoice INV-2026-004) |
 | 5 | Quoting engine | Done (tried on sample prices; real prices wait for the client's table) |
-| 6 | Factory portal and admin | Built and tried with a test factory (90%); the real partner factory test is open |
+| 6 | Factory portal and admin | Done (partner factory TOP PACKING LTD is set up and has signed in) |
 | 7 | Bilingual layer (English and Chinese) | Done (tried live with realistic factory wording) |
-| 8 | Payments (Square) | Not started (50% deposit then 50% before shipping; starts in Square's sandbox, live waits for the client's verified account) |
-| 9 | Proofs, production and shipping | Not started |
-| 10 | Testing and launch readiness | Not started |
-| 11 | Private beta launch | Not started |
-| 12 | Observe, improve and plan next | Not started |
+| 8 | Payments (Square) | Done, live (50% deposit then 50% before shipping, Square production) |
+| 9 | Proofs, production and shipping | Done, live |
+| 10 | Testing and launch readiness | Done except the full test order, which moved to week 12 |
+| 11 | Private beta launch | Built and live; real customers wait for the final test (the client starts with his own clients in January 2027) |
+| 12 | Observe, improve and plan next | In progress (full test run, fixes, step-by-step guides, beta report, post-beta plan, final handoff) |
 
-Overall about 57% of the plan.
+Overall about 90% of the plan (the rest is week 12).
 
 ### Week 3 detail
 
@@ -112,15 +112,15 @@ Project page with a live progress tracker, files and messages (done: stage dates
 ### Weeks 5–12 (summary)
 - **5 Quoting engine (done):** estimate from the project's quantity, finishes and tooling (shipping is added last, outside the instant estimate, with our margin); always labeled as an estimate; numbered quote versions per project that the team shows to the customer; a Pricing screen for the team; a one-page estimate PDF. The customer estimate card is behind `ESTIMATES_IN_APP` (off) until the client's real prices are entered.
 - **6 Factory portal and admin (built and tried end to end with a test factory account on the live system):** the factory sends a quote from its portal; the team reviews it, approves or rejects with a reason, and approving saves a verified quote (the factory's price plus our margin, shipping added last) hidden from the customer until the team shows it; the factory records what it changed and why, never edited or deleted; the team gets an email when a quote arrives. Still open: the real test with a partner factory, which needs one from the client.
-- **7 Bilingual layer (done):** a private team and factory thread where the team writes English and the factory reads Chinese, and the other way round, translated by AI; every number is checked after translation and a change shows a warning with the original beside it; the original is always one tap away; the factory portal is Chinese by default with an English switch; every translation can be corrected and the corrections are kept (before, after, kind, note) to improve future translations. Not planned: a Chinese speaker to verify translations (the number check and the correction log stand in for it).
+- **7 Bilingual layer (done):** a private team and factory thread where the team writes English and the factory reads Chinese, and the other way round, translated by AI; every number is checked after translation and a change shows a warning with the original beside it; the original is always one tap away; the factory portal has an English and Chinese switch (it opens in English since Dec 14, because the partner factory asked for English); every translation can be corrected and the corrections are kept (before, after, kind, note) to improve future translations. Not planned: a Chinese speaker to verify translations (the number check and the correction log stand in for it).
 - **8 Payments (Square):** the client chose Square instead of Stripe. Secure checkout on an approved quote with the client's chosen terms: a 50% deposit first (the project moves to Proof once it clears) and the other 50% before shipping. Receipts and payment history, built in Square's sandbox first (no real money). Live payments need the client's verified Square account and his live credentials (application ID, access token, location ID, kept out of chat and the repository). The checkout is built so the payment provider can be swapped later.
 - **9 Proofs, production and shipping (done, live):** the factory uploads a proof and the customer approves or asks for changes; production steps and a quality-check photo; shipping details with a tracking link; emails to the customer at each step and to the team when a proof is answered. One shared rule decides when proofs are open (`proofsOpen`).
 - **10 Testing and launch readiness (mostly done, Dec 4):** 536 automated tests (sign-in, roles, data security, stages, payments, each rule proved by breaking it); the team is emailed when the live site hits an unexpected error (once an hour per error, nothing private in it); a separate test site (`npm run dev:test`) that refuses to start if it could reach the live database, payments or messages, with scripts to build and seed a second database (the second Supabase project is not created yet, postponed); a security review with three fixes (a file size cap on the private bucket, cleaned project updates, browser safety headers); and Gilbert's Dec 4 answers built (quality-check photo before shipping, Accept quote before the deposit, factory estimated delivery date, estimates on). **Still to do:** the full test order with the test factory, the release to the live site (push and merge), and pasting the new migrations and the 35% margin data into the live database.
-- **11 Private beta:** first real customers and the partner factory (Frank, TOP PACKING LTD, who prefers WeChat, so factory alerts by WeChat are added), beta dashboard, daily fixes. Reorder waits until after the beta (Gilbert, Dec 4).
-- **12 Observe and plan next:** fix first-order issues, beta report, prioritized plan for after beta.
+- **11 Private beta (built and live, Dec 7 to 11):** the Dec 4 work released to the live site (the 35% margin per product, Accept quote, quality-check photo, estimated delivery date); designs capped at 3 (Gilbert, Dec 8); the partner factory (Frank, TOP PACKING LTD) invited and signed in, Gilbert's email made admin; factory email alerts (quote needed, deposit paid so make the proof, balance paid so ship), plus a one-line message emailed to the team to paste into WeChat because Frank prefers WeChat (automatic WeChat is not built); a team-only beta numbers page (`/admin/beta`: median time to estimate, quote turnaround, quote to payment, team actions per order); and a rule that DICI never guesses a price. 549 tests. Reorder waits until after the beta (Gilbert, Dec 4).
+- **12 Observe and plan next (Dec 14 to 18):** Mon: paperwork, plan update, factory portal opens in English, confusing-screens list. Tue: full test order run through all roles with a test factory (the user signs in and types the $2.00 card; the AI clicks through). Wed: fixes, and one-page step-by-step guides for Gilbert and Frank; the database reviewed for errors; test projects DCL-00113 and DCL-00116 deleted. Thu: Gilbert and Frank try their parts; beta report with the blueprint KPIs and its gaps. Fri: final handoff, post-beta plan, task log, last test and live-site checks, final invoice INV-2026-012.
 
 ### Planned for after beta
-Multiple factories with RFQs, bids and comparison; white label for factories, brokers and distributors; automated artwork correction and factory scoring; other product categories.
+The immediate estimate in the chat (DICI prepares the inputs, the price tables work out the number, labelled as an estimate, as the blueprint says); pricing for combined products such as POUCH + BOX; a language setting per factory; automatic WeChat alerts to the factory; the remaining blueprint KPIs (first message to factory-ready project, payment to production start, translation corrections, factory response time, on-time delivery, satisfaction, reorder rate); reorder; multiple factories with RFQs, bids and comparison; white label for factories, brokers and distributors; automated artwork correction and factory scoring; other product categories.
 
 ---
 

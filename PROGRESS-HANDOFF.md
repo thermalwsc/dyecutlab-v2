@@ -9,6 +9,32 @@ site (section 12). It contains **no keys, tokens or passwords**: settings are li
 
 ---
 
+## 0a. Update Mon Dec 14, 2026 (start of week 12, the final week): newest, read first
+
+- **Live (merged, deployed):** PRs #1 to #6. Beyond section 0 below: a one-line WeChat message is emailed to the
+  team with each factory alert (`sendStaffFactoryForwardEmail`, `buildWechatLine`), and DICI never guesses a price
+  (`lib/priceRule.ts`, used by both prompts). 549 tests at that point.
+- **Done Dec 14:** week 11 task log (Days 54 to 58) and invoice INV-2026-011 (dated Dec 14, 25 h). The factory
+  portal now opens in **English** (`DEFAULT_PORTAL_LANG = "en"` in `lib/factoryI18n.ts`; the 中文 switch still works;
+  uncommitted until the user says commit). Frank asked for English and for WeChat alerts; the week 10 invoice was paid.
+- **Findings to fix or note:** (1) the admin Estimate panel matches the product type to a pricing product by exact
+  name, so a combined type such as "POUCH + BOX" shows "no price list" (workaround: change the product type to a
+  single product or add a price list row with that exact name). (2) The factory message thread still translates
+  for the factory in Chinese regardless of the portal language (`lib/factoryThread.ts`, `app/factory/ThreadList.tsx`);
+  Frank reads English, so this needs to follow the portal language. (3) Known edge: a 1-cent quote leaves a 0-cent
+  balance.
+- **The plan for the week:** Tue full test order, the AI clicking through each role with a test factory (NOT Frank's
+  real account: his email is not ours), the user signing in and typing the $2.00 card, refund in Square; Wed fixes,
+  one-page step-by-step guides for Gilbert and Frank, database review by the user, delete test projects DCL-00113 and
+  DCL-00116 and their Storage folders; Thu Gilbert and Frank try their parts, beta report with the blueprint KPIs;
+  Fri final handoff, post-beta plan (immediate estimate, combined products, language per factory, automatic WeChat,
+  missing KPIs, reorder), task log Days 59 to 63, invoice INV-2026-012 (needs Gilbert's payment).
+- **Client timing:** Gilbert told Frank he starts with his own clients in January 2027, so real customers are not
+  expected before then; the beta opens to anyone only after the final test passes.
+- **Confusing screens list:** `F:\DYECUTLAB-Work\Confusing-Screens-Week12.md` (the user fixes the bigger items).
+
+---
+
 ## 0. Update Wed Dec 9, 2026 (week 11): read this before sections 9 to 11, which describe Dec 2
 
 - **Live:** pull requests #1, #2 (Gilbert's Dec 4 answers: Accept quote, QC photo gate, estimated delivery date,
