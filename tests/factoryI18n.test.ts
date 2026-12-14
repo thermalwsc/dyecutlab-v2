@@ -27,13 +27,13 @@ import { correctionDatabaseMessage, parseCorrection } from "../lib/translationCo
 
 const CJK = /[一-鿿]/;
 
-test("a factory reads Chinese until it chooses English, and an odd cookie changes nothing", () => {
-  assert.equal(DEFAULT_PORTAL_LANG, "zh");
-  assert.equal(parsePortalLang(undefined), "zh");
-  assert.equal(parsePortalLang(null), "zh");
+test("a factory reads English until it chooses Chinese, and an odd cookie changes nothing", () => {
+  assert.equal(DEFAULT_PORTAL_LANG, "en");
+  assert.equal(parsePortalLang(undefined), "en");
+  assert.equal(parsePortalLang(null), "en");
   assert.equal(parsePortalLang("en"), "en");
   assert.equal(parsePortalLang("zh"), "zh");
-  for (const odd of ["", "fr", "EN", "<script>", "zh-CN"]) assert.equal(parsePortalLang(odd), "zh", odd);
+  for (const odd of ["", "fr", "EN", "<script>", "zh-CN"]) assert.equal(parsePortalLang(odd), "en", odd);
 });
 
 test("both languages have the same lines, and the Chinese ones are Chinese", () => {

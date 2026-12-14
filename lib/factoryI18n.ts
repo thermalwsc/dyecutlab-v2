@@ -5,13 +5,13 @@
    English one, so a missing or extra line is a build error, not a blank on screen. Pure data and
    small functions, no server-only imports, covered by tests/factoryI18n.test.ts.
 
-   A factory reads Chinese by default and can switch to English; the choice is kept in a cookie
-   (app/factory/langActions.ts). The thread's own words are in lib/factoryThread.ts. */
+   A factory reads English by default (the partner factory asked for English) and can switch to
+   Chinese; the choice is kept in a cookie (app/factory/langActions.ts). The thread's own words are in lib/factoryThread.ts. */
 
 import type { Lang } from "./translationGuard.ts";
 
 export const PORTAL_LANG_COOKIE = "dcl_factory_lang";
-export const DEFAULT_PORTAL_LANG: Lang = "zh";
+export const DEFAULT_PORTAL_LANG: Lang = "en";
 
 /* The cookie's value, or the default when it is missing or odd. */
 export function parsePortalLang(value: string | null | undefined): Lang {
