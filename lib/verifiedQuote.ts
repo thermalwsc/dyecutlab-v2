@@ -51,7 +51,7 @@ export function buildVerifiedQuoteArgs(
 
   const rule = pickMargin(margins, productName, quantity);
   if (!rule) {
-    return { ok: false, message: "No margin rule covers this product and quantity. Add one under Pricing, then approve the quote again." };
+    return { ok: false, message: "No margin rule covers this product and quantity. Add one under Pricing (leave \"Applies to\" empty for all products), then approve the quote again." };
   }
 
   const productCost = round2(quantity * price);

@@ -25,12 +25,15 @@ export default function ThreadList({
   labels,
   formatDate,
   correction,
+  readLang,
 }: {
   messages: ThreadItem[];
   viewer: ThreadSide;
   labels: ThreadLabels;
   formatDate: (iso: string) => string;
   correction?: CorrectionSetup;
+  /* the language the factory chose for its portal; the team's list leaves it out */
+  readLang?: Lang;
 }) {
   if (messages.length === 0) {
     return <p className="mt-4 rounded-xl bg-zinc-50 px-4 py-5 text-[14px] text-zinc-600">{labels.empty}</p>;
@@ -40,13 +43,13 @@ export default function ThreadList({
     <ul className="mt-4 grid gap-3">
       {messages.map((message) => {
         const mine = message.sender_side === viewer;
-        const view = viewMessage(message, viewer);
+        const view = viewMessage(message, viewer, readLang);
         return (
           <li key={message.id} className={`max-w-[92%] rounded-2xl p-4 ${mine ? "ml-auto bg-[var(--dcl-lime-soft)]" : "bg-zinc-50"}`}>
             <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-zinc-500">
               {mine ? labels.you : labels.other} · {formatDate(message.created_at)}
             </p>
-            <p lang={view.original ? (viewer === "team" ? "en" : "zh") : undefined} className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-zinc-900">
+            <p lang={view.original ? (readLang ?? (viewer === "team" ? "en" : "zh")) : undefined} className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-zinc-900">
               {view.text}
             </p>
 
@@ -76,7 +79,7 @@ export default function ThreadList({
                     rows={4}
                     maxLength={12000}
                     defaultValue={view.text}
-                    lang={viewer === "team" ? "en" : "zh"}
+                    lang={readLang ?? (viewer === "team" ? "en" : "zh")}
                     className="w-full rounded-lg border-2 border-zinc-300 bg-white px-3 py-2 text-[14px] leading-relaxed text-zinc-900 outline-none focus:border-black"
                   />
                   <label className="block text-[12px] font-bold uppercase tracking-[0.08em] text-zinc-600">

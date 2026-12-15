@@ -105,8 +105,8 @@ export const BRIEF_FIELDS: { key: string; label: string }[] = [
   { key: "closure", label: "Closure" },
   { key: "material", label: "Material" },
   { key: "finish", label: "Finish" },
-  { key: "flavor_count", label: "Flavors" },
-  { key: "flavor_split", label: "Flavor split" },
+  { key: "flavor_count", label: "Designs" },
+  { key: "flavor_split", label: "Pieces per design" },
   { key: "use_type", label: "Use" },
   { key: "artwork_status", label: "Artwork" },
 ];

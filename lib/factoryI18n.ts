@@ -317,8 +317,8 @@ export const BRIEF_LABELS_ZH: Record<string, string> = {
   closure: "封口方式",
   material: "材料",
   finish: "表面处理",
-  flavor_count: "口味数量",
-  flavor_split: "口味分配",
+  flavor_count: "款式数量",
+  flavor_split: "每款数量",
   use_type: "用途",
   artwork_status: "设计稿状态",
 };

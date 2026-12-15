@@ -130,6 +130,28 @@ test("the factory reads the Chinese translation of a team message", () => {
   assert.equal(viewMessage(sent, "team").original, null);
 });
 
+test("a factory that reads English sees the team's English as written, with no Chinese forced on it", () => {
+  const sent = row({ translated_text: "请确认尺寸。", translated_lang: "zh", translation_status: "done" });
+  const factory = viewMessage(sent, "factory", "en");
+  assert.equal(factory.text, "Please confirm the size.");
+  assert.equal(factory.original, null);
+  assert.equal(factory.state, "original");
+  assert.equal(factory.theirs, null, "the team reads English, so there is no other-side version to show");
+
+  const chosenChinese = viewMessage(sent, "factory", "zh");
+  assert.equal(chosenChinese.text, "请确认尺寸。");
+  assert.equal(chosenChinese.original, "Please confirm the size.");
+  assert.equal(viewMessage(sent, "factory", undefined).text, "请确认尺寸。", "left out, the factory reads Chinese as before");
+});
+
+test("an English-reading factory still reads its own Chinese message as the team received it", () => {
+  const sent = row({ original_text: "我们可以用400克卡纸。", original_lang: "zh", translated_text: "We can use 400 g card.", translated_lang: "en", translation_status: "done" });
+  const own = viewMessage(sent, "factory", "en");
+  assert.equal(own.text, "We can use 400 g card.");
+  assert.equal(own.original, "我们可以用400克卡纸。");
+  assert.equal(own.originalLang, "zh");
+});
+
 test("a corrected translation says so, and a warning on it still wins", () => {
   const corrected = row({ translated_text: "请确认尺寸。", translated_lang: "zh", translation_status: "done", corrected_at: "2026-11-13T10:00:00Z" });
   assert.equal(viewMessage(corrected, "factory").state, "corrected");
