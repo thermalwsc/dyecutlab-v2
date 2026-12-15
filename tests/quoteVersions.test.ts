@@ -156,6 +156,10 @@ test("the customer's estimate card reads in plain words, with shipping explained
   assert.equal(text.total, "$1,192.31");
   assert.equal(text.perPiece, "$2.38 per piece");
   assert.equal(text.quantity, "500 pieces");
+  /* a price under a dollar keeps four places, so pieces x price still adds up (a test quote showed $0.02 for $0.0154) */
+  const cheap = describeCustomerVersion(toCustomerVersion(row({ quantity: 200, sell_total: "3.08", sell_per_piece: "0.0154" }))!);
+  assert.equal(cheap.perPiece, "$0.0154 per piece");
+  assert.equal(describeCustomerVersion(toCustomerVersion(row({ sell_per_piece: "0.5" }))!).perPiece, "$0.50 per piece");
   assert.equal(text.lead, "About 23 days from approval");
   assert.equal(text.included, "Includes the product and your finishes.");
   assert.equal(text.notIncluded, "Shipping is added after the estimate.");

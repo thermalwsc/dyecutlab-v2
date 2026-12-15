@@ -52,6 +52,9 @@ export default async function EstimatePanel({ project, params, supabase }: { pro
     shown_to_customer: boolean;
   }[]);
 
+  const hasVerifiedQuote = versions.some((version) => version.kind === "verified");
+  const priceListNames = [...new Set(rows.products.filter((row) => row.active !== false).map((row) => row.product))].filter(Boolean);
+
   const requested = param(params, "product");
   const product = fitting.find((row) => row.id === requested) ?? fitting[0] ?? null;
   const offeredFinishes = product ? finishesFor(product.product, rows.finishes) : [];
@@ -71,13 +74,16 @@ export default async function EstimatePanel({ project, params, supabase }: { pro
     >
       {typeof project.quantity !== "number" || project.quantity <= 0 ? (
         <Empty>This project has no quantity yet. Set one in the details above, then come back.</Empty>
+      ) : fitting.length === 0 && hasVerifiedQuote ? (
+        <Empty>The price came from the factory&apos;s approved quote (see the saved version below), so no estimate is needed.</Empty>
       ) : fitting.length === 0 ? (
         <Empty>
-          There is no price list for &quot;{project.product_type || "this product"}&quot; yet.{" "}
+          There is no price list for &quot;{project.product_type || "this product"}&quot; yet.
+          {priceListNames.length > 0 && <> Price lists exist for: {priceListNames.join(", ")}.</>} A price list is matched by its exact product name.{" "}
           <Link href="/admin/pricing?table=products" className="font-bold underline underline-offset-2">
             Add it under Pricing
           </Link>
-          .
+          , or skip the estimate: the factory&apos;s quote, once you approve it below, sets the customer&apos;s price.
         </Empty>
       ) : (
         <form method="get" className="grid gap-4">

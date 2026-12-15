@@ -362,7 +362,8 @@ export default async function FactoryProjectPage({
               />
             </>
           ) : (
-            <p className="mt-1 text-[14px] text-zinc-700">{t.proofNotYet}</p>
+            /* once a proof has been sent the box has its history; saying proofs are "not open" then reads as a fault */
+            proofs.length === 0 && <p className="mt-1 text-[14px] text-zinc-700">{t.proofNotYet}</p>
           )}
 
           {proofs.length > 0 ? (
@@ -585,6 +586,7 @@ export default async function FactoryProjectPage({
           viewer="factory"
           labels={threadText}
           formatDate={date}
+          readLang={lang}
           correction={{ action: correctFactoryTranslation, hidden: { project_number: project.project_number }, labels: correctionLabels(lang), lang }}
         />
         <form action={sendFactoryMessage} className="mt-5 grid gap-3">

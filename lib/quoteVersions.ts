@@ -164,8 +164,12 @@ export type EstimateCardText = {
   version: string;
 };
 
-const money = (value: number, digits: number) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+const money = (value: number, digits: number, minDigits = digits) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: minDigits, maximumFractionDigits: digits }).format(value);
+
+/* A price under a dollar is shown to four places ($0.0154, not $0.02) so that pieces x price still
+   adds up to the total; from a dollar up, cents are exact enough. */
+const perPieceMoney = (value: number) => (value < 1 ? money(value, 4, 2) : money(value, 2));
 
 export function describeCustomerVersion(view: CustomerQuoteVersion): EstimateCardText {
   const included = view.includes.map((key) => INCLUDED_WORDS[key]).filter(Boolean);
@@ -176,7 +180,7 @@ export function describeCustomerVersion(view: CustomerQuoteVersion): EstimateCar
   return {
     heading: `Your ${word}`,
     total: money(view.total, 2),
-    perPiece: `${money(view.perPiece, 2)} per piece`,
+    perPiece: `${perPieceMoney(view.perPiece)} per piece`,
     quantity: `${view.quantity.toLocaleString("en-US")} pieces`,
     lead: view.leadDays && view.leadDays > 0 ? `About ${view.leadDays} days from approval` : null,
     included: included.length > 0 ? `Includes ${joinWords(included)}.` : "",

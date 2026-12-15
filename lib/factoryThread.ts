@@ -114,12 +114,17 @@ export type ThreadView = {
   theirs: { text: string; lang: Lang; note: string | null; corrected: boolean } | null;
 };
 
-export function viewMessage(message: ThreadMessageRow, viewer: ThreadSide): ThreadView {
-  const want = readerLang(viewer);
+/* `readLang` is the language this reader chose to read in. A factory that opened the English portal
+   reads the team's English as it was written, so it is never shown a forced Chinese translation.
+   Left out, each side reads its usual language (the team English, the factory Chinese). */
+export function viewMessage(message: ThreadMessageRow, viewer: ThreadSide, readLang?: Lang): ThreadView {
+  const want: Lang = readLang === "en" || readLang === "zh" ? readLang : readerLang(viewer);
   const originalLang = message.original_lang === "zh" ? "zh" : "en";
 
   if (originalLang === want) {
-    const theirLang: Lang = want === "en" ? "zh" : "en";
+    /* what the other side reads: the team reads English, the factory the language its messages are
+       translated into for the team's view (Chinese) */
+    const theirLang: Lang = viewer === "team" ? "zh" : "en";
     const theirs =
       message.translation_status === "done" && message.translated_lang === theirLang && message.translated_text
         ? { text: message.translated_text, lang: theirLang, note: message.translation_note, corrected: Boolean(message.corrected_at) }
@@ -166,7 +171,7 @@ export type ThreadLabels = {
 
 const EN: ThreadLabels = {
   heading: "Messages with the factory",
-  intro: "Write in English. The factory reads it in Chinese, and its replies come back in English. Sizes, quantities and prices are checked so they never change in translation.",
+  intro: "Write in English. The factory reads it in English or Chinese, whichever its portal is set to, and its replies come back in English. Sizes, quantities and prices are checked so they never change in translation.",
   placeholder: "Write a message to the factory…",
   send: "Send message",
   empty: "No messages yet.",
@@ -199,7 +204,7 @@ const ZH: ThreadLabels = {
 /* A factory that chose the English portal still reads its thread, in English words. */
 const FACTORY_EN: ThreadLabels = {
   heading: "Messages with DYE CUT LAB",
-  intro: "Write in Chinese or English. DYE CUT LAB reads it in English, and replies come back in Chinese. Sizes, quantities and prices are checked so they never change in translation.",
+  intro: "Write in English or Chinese. DYE CUT LAB reads it in English, and you read their replies in English. Sizes, quantities and prices are checked so they never change in translation.",
   placeholder: "Write a message to DYE CUT LAB…",
   send: "Send message",
   empty: "No messages yet.",

@@ -677,7 +677,7 @@ function ClientCapture({
         </h1>
 
         <p className="mt-4 text-[16px] font-medium leading-7 text-zinc-700">
-          We&apos;ll text your mobile number about your project. Email is optional.
+          Add your mobile number so we can reach you about your project. Email is optional, and we use it for project updates.
         </p>
 
         <div className="mt-7 rounded-[28px] border-2 border-black bg-white p-5 shadow-[4px_4px_0_#000]">
