@@ -412,7 +412,7 @@ export async function POST(
     const response =
       await openai.responses.create({
         model:
-          "gpt-5-mini",
+          "gpt-5.6-luna",
 
         input: [
           {
